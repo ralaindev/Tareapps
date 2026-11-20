@@ -2,6 +2,32 @@
 
 ## Continuación: GitHub y nube
 
+### Iteración del MVP local — issue #14
+
+Aplicar AC55 en la tarjeta Detallada sin tocar el modelo ni la persistencia. Boceto
+para pantalla estrecha: título ajustado → descripción (hasta tres líneas) → acción
+rápida en su propia fila; tocar el cuerpo abre el formulario existente. Verificar
+en ambas vistas con título largo, tema oscuro y texto ampliado. No añadir servicios.
+Validación local: 90 tests de app y 9 del verificador, lint y tipos correctos.
+Android (Expo Go, SQLite aislada): título de 95 caracteres, resumen de tres líneas,
+formulario con descripción completa, Compacta de solo título y acción Empezar.
+Evidencia en `D:\tools\tareapps-mobile\artifacts\14-long-cards\INFORME.html`.
+
+### Issue #18 — vacíos contextuales
+
+Alcance aprobado en SDD sección 18 (AC53–AC54): sustituir la inferencia de primera
+apertura por mensajes neutrales según estado, en ambas vistas. No cambiar SQLite,
+contadores, búsqueda, navegación ni errores. Comprobar inicio, vaciado posterior,
+filtro, temas, accesibilidad y regresiones; registrar límites de pruebas reales.
+Estado 2026-11-12: implementación local sin commit; lint, tipos y 89 tests correctos.
+Tras un error de arranque inicial de Expo Go, reejecución Android correcta para vacíos,
+borrado de la última tarea y búsqueda, temas y texto 1,3×. Se usó una copia aislada
+con otro nombre de SQLite para no tocar datos existentes. Pendientes TalkBack e iOS;
+la prueba no equivale a aceptación nativa completa. Informe local en
+`D:\tools\tareapps-mobile\artifacts\18-empty-states\INFORME.html`.
+Reejecución posterior: al 130 % se llega a Hecho desplazando la barra de pestañas.
+TalkBack se activó, pero no se verificó la locución ni se completó el recorrido.
+
 ### Prioridad vigente — MVP local, 2026-11-07
 
 El usuario prioriza el MVP con la base SQLite de la app. Se retoma #15 sin nube ni

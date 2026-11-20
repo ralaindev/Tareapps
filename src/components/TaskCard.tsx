@@ -28,9 +28,9 @@ export function TaskCard({ task, busy, onEdit, onAdvance, onDelete, onTouchActiv
         accessibilityLabel={`Editar: ${task.title}${task.description ? `. ${task.description}` : ''}`}
         style={styles.content}>
         <View style={styles.titleRow}>
-          <Text numberOfLines={2} style={[styles.title, completed && { color: colors.muted }]}>{task.title}</Text>
+          <Text style={[styles.title, completed && { color: colors.muted }]}>{task.title}</Text>
         </View>
-        {!!task.description && <Text numberOfLines={2} style={styles.description}>{task.description}</Text>}
+        {!!task.description && <Text numberOfLines={3} style={styles.description}>{task.description}</Text>}
       </Pressable>
       {!completed && <View style={styles.actionRow}>
         <Pressable onPress={onAdvance} disabled={busy || deleting} accessibilityRole="button"

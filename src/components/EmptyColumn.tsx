@@ -3,13 +3,13 @@ import { type TaskStatus } from '../features/tasks/model';
 import { type Palette } from '../theme/tokens';
 import { useThemedStyles } from '../theme/ThemeProvider';
 
-export function EmptyColumn({ status, firstUse }: { status: TaskStatus; firstUse: boolean }) {
+export function EmptyColumn({ status }: { status: TaskStatus }) {
   const { styles } = useThemedStyles(createStyles);
   const title = status === 'pending'
-    ? (firstUse ? 'Tu tablero empieza aquí' : 'Todo al día por aquí')
+    ? 'Todo al día por aquí'
     : status === 'in_progress' ? 'Nada en marcha' : 'Aquí verás lo que completes';
   const subtitle = status === 'pending'
-    ? (firstUse ? 'Añade tu primera tarea.' : 'Puedes añadir una nueva tarea cuando quieras.')
+    ? 'Puedes añadir una tarea cuando quieras.'
     : status === 'in_progress' ? 'Empieza una tarea de Pendiente.' : 'Las tareas terminadas aparecerán en esta sección.';
   return <View style={styles.container}>
     <View style={styles.icon}><Text accessible={false} style={styles.symbol}>{status === 'done' ? '✓' : '◇'}</Text></View>

@@ -10,16 +10,21 @@
 
 ## Producto y estado actual
 
-- Prioridad acordada el 2026-11-07: MVP con SQLite local, sin cuentas/nube.
-  Continuar #15; después valorar #18 y #14. #10/#11/#16 y #19 aplazadas.
+- Prioridad vigente: avanzar el MVP autónomamente, solo con SQLite local, sin cuentas,
+  servicios, sincronización ni despliegues. Los vacíos contextuales y las tarjetas largas
+  están implementados localmente y probados en Android; consultar los informes del plan.
+  La comprobación con TalkBack no está completa e iOS requiere un entorno Apple.
+
+- Contexto histórico del 2026-11-07: se priorizó la búsqueda local. Los trabajos de
+  cuentas, nube y entornos externos siguen aplazados.
   Reejecución Android del día 7 disponible en el informe de #15: título/descripción,
   regreso del formulario, edición, alta bajo filtro, movimiento/Deshacer,
   borrado por pan/Deshacer y reinicio del proceso comprobados en Expo Go.
   Lint/tipos y 89 tests correctos; sin cambios funcionales nuevos ni commits/push.
   Pendientes: scroll largo nativo, iOS y aceptación completa; accesibilidad aplazada.
 
-- Issue #15: búsqueda local en desarrollo en `feat/15-task-search`, sin commits/push
-  autorizados. Sección 17 de SDD: AC49–AC52, consulta de sesión sobre título/descripción,
+- Issue #15: búsqueda local integrada en `develop` en la PR #20. Sección 17 de SDD:
+  AC49–AC52, consulta de sesión sobre título/descripción,
   pestañas como filtro por estado y scroll filtrado independiente. No modifica SQLite.
   Implementada localmente: lint/tipos correctos y 89 tests/8 suites. Smoke test Android
   en Expo Go correcto (búsqueda/ambas vistas/tema/teclado); no aceptación nativa completa.

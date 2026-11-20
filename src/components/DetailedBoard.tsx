@@ -79,7 +79,7 @@ export function DetailedBoard({ bottomInset = 88 }: { bottomInset?: number }) {
           keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
           ListEmptyComponent={searchTerm && tasks.some(task => task.status === status)
             ? <Text style={[styles.noResults, { color: colors.muted }]}>No hay resultados para esta búsqueda en este estado.</Text>
-            : <EmptyColumn status={status} firstUse={tasks.length === 0} />}
+            : <EmptyColumn status={status} />}
           renderItem={({ item }) => <TaskCard task={item} busy={busy}
             onDelete={() => removeWithUndo(item.id)} onTouchActivity={onCardTouch}
             onEdit={() => router.push({ pathname: '/task', params: { id: item.id } })}
