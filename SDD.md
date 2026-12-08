@@ -461,3 +461,31 @@ cloud, no requisitos implementados por esta entrega.
 Verificación: pruebas de función pura y de integración React con capa nativa/repositorios
 simulados, más lint y tipos. Teclado, texto ampliado, foco y lector en iOS/Android requieren
 validación física separada; la auditoría #19 permanece pausada.
+
+## 18. Vacíos contextuales — issue #18
+
+Comportamiento aprobado el 2026-11-12: no se infiere primera apertura a partir de un
+tablero sin tareas ni se registra historial adicional. En Detallada, Pendiente muestra
+«Todo al día por aquí» y «Puedes añadir una tarea cuando quieras.»; En progreso muestra
+«Nada en marcha» y «Empieza una tarea de Pendiente.»; Hecho muestra «Aquí verás lo que
+completes» y «Las tareas terminadas aparecerán en esta sección.». En Compacta se usa,
+respectivamente, «Sin tareas pendientes», «Sin tareas en progreso» y «Sin tareas hechas».
+La búsqueda conserva la distinción de AC51 y la columna realmente vacía usa su mensaje
+habitual. Carga y errores siguen separados y Nueva tarea permanece disponible.
+
+| ID | Resultado observable |
+| --- | --- |
+| AC53 | Los vacíos iniciales y tras eliminar todas las tareas no presuponen primera apertura; cada estado usa su mensaje en ambas vistas. |
+| AC54 | Una búsqueda sin coincidencias en una columna con tareas conserva su mensaje distinto de una columna sin tareas; carga y errores no se presentan como vacíos. |
+
+## 19. Lectura de tarjetas largas — issue #14
+
+En Detallada el título completo se ajusta al ancho disponible y a la escala del
+sistema. La descripción conserva un resumen de hasta tres líneas visuales. Tocar
+la tarjeta abre el formulario existente con el título y la descripción completos;
+no hace falta editar ni guardar para leerlos. La acción rápida sigue debajo y no
+se reduce su área táctil. Compacta conserva su presentación de solo título.
+
+| ID | Resultado observable |
+| --- | --- |
+| AC55 | En Detallada, un título largo no pierde texto por límite de líneas; la descripción se resume y el formulario permite consultar el original. Compacta no muestra descripción. |

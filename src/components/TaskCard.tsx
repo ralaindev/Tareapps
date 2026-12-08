@@ -1,5 +1,6 @@
 import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
 import { type Task } from '../features/tasks/model';
+import { formatDeadline } from '../features/tasks/deadline';
 import { type Palette } from '../theme/tokens';
 import { useThemedStyles } from '../theme/ThemeProvider';
 import { FadeIn, usePressFeedback } from './Motion';
@@ -11,6 +12,7 @@ export function TaskCard({ task, busy, onEdit, onAdvance, onDelete, onTouchActiv
 }) {
   const { colors, styles } = useThemedStyles(createStyles);
   const completed = task.status === 'done';
+  const deadline = task.deadline ? `Fecha límite: ${formatDeadline(task.deadline)}` : null;
   const action = task.status === 'pending' ? 'Empezar' : 'Completar';
   const feedback = usePressFeedback();
   const accent = completed ? colors.success : colors.primary;
@@ -25,12 +27,13 @@ export function TaskCard({ task, busy, onEdit, onAdvance, onDelete, onTouchActiv
         onAccessibilityAction={event => { if (event.nativeEvent.actionName === 'delete') deleteTask(); }}
         onPressIn={feedback.onPressIn} onPressOut={feedback.onPressOut}
         accessibilityState={{ disabled: busy || deleting }}
-        accessibilityLabel={`Editar: ${task.title}${task.description ? `. ${task.description}` : ''}`}
+        accessibilityLabel={`Editar: ${task.title}${task.description ? `. ${task.description}` : ''}${deadline ? `. ${deadline}` : ''}`}
         style={styles.content}>
         <View style={styles.titleRow}>
-          <Text numberOfLines={2} style={[styles.title, completed && { color: colors.muted }]}>{task.title}</Text>
+          <Text style={[styles.title, completed && { color: colors.muted }]}>{task.title}</Text>
         </View>
-        {!!task.description && <Text numberOfLines={2} style={styles.description}>{task.description}</Text>}
+        {!!task.description && <Text numberOfLines={3} style={styles.description}>{task.description}</Text>}
+        {deadline && <Text style={styles.description}>{deadline}</Text>}
       </Pressable>
       {!completed && <View style={styles.actionRow}>
         <Pressable onPress={onAdvance} disabled={busy || deleting} accessibilityRole="button"

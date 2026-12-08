@@ -1,6 +1,95 @@
 # En foco — Plan técnico
 
+## Cierre local — 2026-12-07
+
+Consolidado en `feat/local-task-archive`, sobre `444ba3b`, sin commit: búsqueda,
+archivo/restauración, fechas límite locales FE01, estados vacíos y títulos completos
+en Detallada. SQLite v4 conserva datos de v2 y de las variantes provisionales v3.
+Lint, tipos, 107 tests (10 suites) y exportación de bundles Android/iOS correctos.
+Android/Expo Go: alta con fecha y título largo, cambio a Hecho, archivo, reinicio,
+búsqueda en Archivo y restauración con la fecha intacta. Evidencia local:
+`D:\tools\tareapps-mobile\artifacts\mvp-release\INFORME.html`.
+
+**Pendientes de entrega:** validar builds propios instalados (Android e iOS), prueba
+de actualización con datos, accesibilidad y errores nativos según
+[la auditoría de dispositivos](https://github.com/ralaindev/Tareapps/issues/19);
+revisar e integrar vía PR/CI; preparar firma y distribución con Expo/EAS, solo con
+autorización. La exportación de bundles no es un build instalable.
+
+**Pendientes de producto, no bloqueantes para la entrega local:**
+[checklist](https://github.com/ralaindev/Tareapps/issues/17) (prototipo sin persistencia),
+[recurrencia y avisos](https://github.com/ralaindev/Tareapps/issues/12) (solo FE01 en esta
+entrega) y [cuentas y colaboración](https://github.com/ralaindev/Tareapps/issues/16).
+Para v2: verificar [entornos](https://github.com/ralaindev/Tareapps/issues/11), integrar
+Auth y tableros/permisos, y construir sincronización SQLite–Supabase con migración,
+cola offline, conflictos y borrados; probar con dos usuarios/dispositivos. Vercel
+solo si se aprueba una web o página de invitaciones, no para el cliente móvil.
+
 ## Continuación: GitHub y nube
+
+### Siguiente iteración del MVP local — [archivo de tareas completadas](https://github.com/ralaindev/Tareapps/issues/13)
+
+**Propuesta de especificación.** El archivo quita tareas de Hecho sin borrarlas.
+No es un cuarto estado ni sustituye a Eliminar. Solo se archiva manualmente una tarea
+en Hecho, desde su formulario, con confirmación que explica cómo recuperarla. Una
+acción «Archivo» en el tablero abre una lista aparte, con lectura y «Restaurar a
+Hecho» explícito. El archivo no ofrece edición, borrado definitivo ni acciones por lote
+en esta entrega. Restaurar no requiere confirmación porque no elimina información.
+
+```text
+Tablero → Archivo → [título · fecha de archivo] → Restaurar a Hecho
+Hecho → Editar tarea → Archivar → confirmación → Tablero
+```
+
+- **ARC01 — Separación.** Archivar conserva ID, título, descripción y fechas de
+  creación y entrada a la columna; la tarea sale del tablero y de sus contadores y
+  búsquedas en ambas vistas. Una tarea pendiente o en progreso no puede archivarse.
+- **ARC02 — Consulta.** La lista de archivo se ordena por fecha de archivo descendente
+  con desempate por ID ascendente. Usa búsqueda independiente de título o descripción
+  con las reglas de AC49. Distingue archivo vacío, sin coincidencias y fallo de carga.
+- **ARC03 — Recuperación.** Restaurar conserva el contenido y la entrada original a
+  Hecho: reaparece en el orden canónico, sin navegar ni modificar la búsqueda del
+  tablero. Se confirma el éxito solo después de persistir; un fallo mantiene la tarea
+  recuperable y permite reintentar. El Deshacer habitual sigue limitado a movimiento y
+  borrado; archivar se revierte desde el archivo incluso después de reiniciar.
+- **ARC04 — Compatibilidad.** Todo funciona sin red; instalar la actualización no
+  archiva tareas existentes. Si el esquema no se puede abrir o migrar, mostrar error
+  recuperable, nunca borrar ni recrear la base. No se soporta volver a un binario
+  que no entienda la nueva versión del esquema.
+
+**Plan técnico previo a implementación.** Propuesta de esquema v3: `archivedAt`
+nullable en `tasks`, independiente de `status`, y un índice para recorrer el archivo.
+La migración v2→v3 es aditiva y transaccional; las filas existentes quedan activas.
+Separar consultas activas y archivadas desde el repositorio y blindar las mutaciones
+activas contra IDs archivados, incluso en formularios obsoletos y reversión de
+movimientos. Archivar/restaurar usan la cola existente, actualizan `updatedAt` y
+solo publican el cambio en memoria tras el commit. No cambiar preferencias ni sumar
+dependencias, cuentas o servicios.
+
+1. Probar con SQLite real v2→v3, reinicio, fallo forzado y rollback sin pérdida;
+   comprobar que los comandos activos no afectan al archivo ni admiten transiciones
+   duplicadas. Cubrir el Deshacer previo al archivo y el orden al restaurar.
+2. Integrar estado, búsqueda independiente y ruta Archivo, con carga, error y retorno
+   sin perder la vista, selección ni consulta del tablero.
+3. Probar en app real: archivar desde Hecho, contadores, búsqueda de archivo, reinicio
+   y restauración; comprobar foco, texto ampliado, temas y fallo recuperable. Guardar
+   evidencia local.
+
+**Estado de la primera fase:** repositorio y migración v3 implementados en la rama
+local `feat/local-task-archive`. Lint, tipos y 93 tests correctos. SQLite real bajo
+Node valida v2→v3, rollback, escrituras fallidas, operaciones obsoletas y reapertura
+de archivo en disco. En Android una ruta de diagnóstico externa a la rama comprobó
+arranque en v3, archivar/restaurar y persistencia tras reiniciar Expo Go, con datos
+ficticios y una base aislada. Todavía no existe el flujo de usuario ni se probó una
+migración desde una base v2 en Android. Informe local:
+`D:\tools\tareapps-mobile\artifacts\13-archive-storage\INFORME.html`.
+
+**Segunda fase:** formulario, entrada al archivo, búsqueda independiente y restauración
+integrados. Solo se archiva el estado Hecho guardado; con cambios sin guardar la acción
+queda deshabilitada. Se comprobó en Android con SQLite aislada el flujo de confirmación,
+salida del tablero, consulta, búsqueda sin coincidencias, reinicio y vuelta a Hecho.
+Lint, tipos y 94 tests correctos. Quedan pendientes iOS, lector y fallo de carga en la
+pantalla nativa. Informe: `D:\tools\tareapps-mobile\artifacts\13-archive-ui\INFORME.html`.
 
 ### Prioridad vigente — MVP local, 2026-11-07
 

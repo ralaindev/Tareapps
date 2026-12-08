@@ -53,6 +53,22 @@ async function mountBoard() {
 }
 
 describe('Board navigation', () => {
+  it('keeps the full title in detailed cards and opens the task from its summary', async () => {
+    const title = 'Preparar el material para revisar el estado del proyecto antes de la próxima reunión';
+    const description = 'Preparar material\nRevisar notas\nAnotar dudas\nPreparar ejemplos';
+    jest.mocked(taskRepository.load).mockResolvedValue([
+      { id: 'long', title, description, status: 'pending', createdAt: 1, updatedAt: 1, columnEnteredAt: 1 },
+    ]);
+    await mountBoard();
+    expect(screen.getByText(title).props.numberOfLines).toBeUndefined();
+    expect(screen.getByText(description)).toHaveProp('numberOfLines', 3);
+    await fireEvent.press(screen.getByRole('button', { name: /^Editar: Preparar el material/ }));
+    expect(router.push).toHaveBeenCalledWith({ pathname: '/task', params: { id: 'long' } });
+    await fireEvent.press(screen.getByRole('button', { name: 'Cambiar a vista compacta' }));
+    expect(screen.getByText(title)).toBeTruthy();
+    expect(screen.queryByText(description)).toBeNull();
+  });
+
   it('searches title and description in both views, labels match counts and clears without reloading', async () => {
     const tasks: Task[] = [
       { id: 'one', title: 'Revisión', description: '', status: 'pending', createdAt: 1, updatedAt: 1, columnEnteredAt: 1 },
@@ -84,13 +100,14 @@ describe('Board navigation', () => {
     await fireEvent.changeText(screen.getByLabelText('Buscar tareas'), 'ausente');
     expect(screen.getByText('No hay resultados para esta búsqueda en este estado.')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Cambiar a vista compacta' }));
-    expect(screen.getAllByText('Sin tareas en este estado')).toHaveLength(2);
+    expect(screen.getByText('Sin tareas en progreso')).toBeTruthy();
+    expect(screen.getByText('Sin tareas hechas')).toBeTruthy();
     expect(screen.getByText('No hay resultados para esta búsqueda en este estado.')).toBeTruthy();
     await cleanup();
     jest.mocked(taskRepository.load).mockResolvedValue([]);
     await mountBoard();
     await fireEvent.changeText(screen.getByLabelText('Buscar tareas'), 'ausente');
-    expect(screen.getByText('Tu tablero empieza aquí')).toBeTruthy();
+    expect(screen.getByText('Todo al día por aquí')).toBeTruthy();
     expect(screen.queryByText('No hay resultados para esta búsqueda en este estado.')).toBeNull();
   });
 
@@ -224,7 +241,9 @@ describe('Board navigation', () => {
     expect(screen.getByRole('button', { name: 'Cambiar a vista detallada' })).toHaveAccessibilityValue({ text: 'Vista actual: compacta' });
     const list = screen.getByTestId('compact-board');
     expect(within(list).queryByRole('button', { name: 'Cambiar a vista detallada' })).toBeNull();
-    expect(screen.getAllByText('Sin tareas en este estado')).toHaveLength(3);
+    expect(screen.getByText('Sin tareas pendientes')).toBeTruthy();
+    expect(screen.getByText('Sin tareas en progreso')).toBeTruthy();
+    expect(screen.getByText('Sin tareas hechas')).toBeTruthy();
     expect(screen.queryByTestId('board-pager')).toBeNull();
   });
 
@@ -344,6 +363,8 @@ describe('Board navigation', () => {
     expect(taskRepository.removeWithSnapshot).toHaveBeenCalledWith(original.id);
     expect(screen.queryByRole('button', { name: /^Editar: Comprar pan/ })).toBeNull();
     expect(screen.getByText('Tarea eliminada')).toBeTruthy();
+    expect(screen.getByText(mode === 'detailed' ? 'Todo al día por aquí' : 'Sin tareas pendientes')).toBeTruthy();
+    expect(screen.queryByText('Añade tu primera tarea.')).toBeNull();
     // Changing views keeps the deletion Undo available.
     await fireEvent.press(screen.getByRole('button', { name: /Cambiar a vista/ }));
     await fireEvent.press(screen.getByRole('button', { name: 'Deshacer' }));
