@@ -1,3 +1,5 @@
+import { validateDeadline, type Deadline } from './deadline';
+
 export const STATUSES = ['pending', 'in_progress', 'done'] as const;
 export type TaskStatus = (typeof STATUSES)[number];
 
@@ -11,9 +13,11 @@ export interface TaskInput {
   title: string;
   description: string;
   status: TaskStatus;
+  deadline?: Deadline | null;
 }
 
-export interface Task extends TaskInput {
+export interface Task extends Omit<TaskInput, 'deadline'> {
+  deadline?: Deadline;
   id: string;
   createdAt: number;
   updatedAt: number;
@@ -24,7 +28,7 @@ export function validateTaskInput(input: unknown): TaskInput {
   if (!input || typeof input !== 'object') {
     throw new Error('Los datos de la tarea no son válidos.');
   }
-  const { title, description, status } = input as Record<string, unknown>;
+  const { title, description, status, deadline } = input as Record<string, unknown>;
   if (typeof title !== 'string' || title.trim().length < 1 || title.trim().length > 120) {
     throw new Error('El título debe tener entre 1 y 120 caracteres.');
   }
@@ -34,7 +38,13 @@ export function validateTaskInput(input: unknown): TaskInput {
   if (!STATUSES.includes(status as TaskStatus)) {
     throw new Error('El estado de la tarea no es válido.');
   }
-  return { title: title.trim(), description, status: status as TaskStatus };
+  return { title: title.trim(), description, status: status as TaskStatus,
+    ...(deadline === undefined ? {} : { deadline: deadline === null ? null : validateDeadline(deadline) }) };
+}
+
+export interface ArchivedTask extends Task {
+  status: 'done';
+  archivedAt: number;
 }
 
 /** Newest column entry first; IDs use a locale-independent ascending tie-break. */

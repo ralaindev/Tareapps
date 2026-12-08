@@ -6,17 +6,23 @@ import { useThemedStyles } from '../theme/ThemeProvider';
 
 export function TaskSearch() {
   const { searchQuery, setSearchQuery } = useTasks();
+  return <TaskSearchField query={searchQuery} onChange={setSearchQuery} label="Buscar tareas" />;
+}
+
+export function TaskSearchField({ query, onChange, label }: {
+  query: string; onChange: (query: string) => void; label: string;
+}) {
   const { colors, styles, isDark } = useThemedStyles(createStyles);
   const input = useRef<ComponentRef<typeof TextInput>>(null);
   return <View style={styles.container}>
-    <TextInput ref={input} accessibilityLabel="Buscar tareas"
+    <TextInput ref={input} accessibilityLabel={label}
       accessibilityHint="Busca una frase en el título o la descripción, sin distinguir mayúsculas ni tildes."
-      placeholder="Buscar tareas…" placeholderTextColor={colors.muted}
-      value={searchQuery} onChangeText={setSearchQuery} autoCapitalize="none" autoCorrect={false}
+      placeholder={`${label}…`} placeholderTextColor={colors.muted}
+      value={query} onChangeText={onChange} autoCapitalize="none" autoCorrect={false}
       autoComplete="off" returnKeyType="search" keyboardAppearance={isDark ? 'dark' : 'light'}
       selectionColor={colors.primary} style={styles.input} />
-    {!!searchQuery && <Pressable accessibilityRole="button" accessibilityLabel="Limpiar búsqueda"
-      style={styles.clear} onPress={() => { setSearchQuery(''); input.current?.focus(); }}>
+    {!!query && <Pressable accessibilityRole="button" accessibilityLabel="Limpiar búsqueda"
+      style={styles.clear} onPress={() => { onChange(''); input.current?.focus(); }}>
       <Text accessible={false} style={styles.clearText}>×</Text>
     </Pressable>}
   </View>;

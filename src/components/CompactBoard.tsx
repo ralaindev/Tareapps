@@ -9,6 +9,11 @@ import { CompactTaskCard } from './CompactTaskCard';
 
 type TaskSection = { key: TaskStatus; data: Task[] };
 const symbols = { pending: '○', in_progress: '◉', done: '✓' };
+const emptyMessages: Record<TaskStatus, string> = {
+  pending: 'Sin tareas pendientes',
+  in_progress: 'Sin tareas en progreso',
+  done: 'Sin tareas hechas',
+};
 
 export function CompactBoard({ bottomInset = 88 }: { bottomInset?: number }) {
   const { styles } = useThemedStyles(createStyles);
@@ -48,7 +53,7 @@ export function CompactBoard({ bottomInset = 88 }: { bottomInset?: number }) {
       onEdit={() => router.push({ pathname: '/task', params: { id: item.id } })} />}
     renderSectionFooter={({ section }) => <View style={[styles.sectionEnd, section.key === 'done' && styles.lastSection]}>
       {section.data.length === 0 && <Text style={styles.empty}>{searchTerm && tasks.some(task => task.status === section.key)
-        ? 'No hay resultados para esta búsqueda en este estado.' : 'Sin tareas en este estado'}</Text>}
+        ? 'No hay resultados para esta búsqueda en este estado.' : emptyMessages[section.key]}</Text>}
       {section.key !== 'done' && <View style={styles.divider} />}
     </View>} />;
 }

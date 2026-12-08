@@ -10,6 +10,10 @@
 
 ## Producto y estado actual
 
+- 2026-12-07: rama local `feat/local-task-archive` consolida búsqueda, archivo,
+  fechas límite FE01, estados vacíos y tarjetas largas en SQLite v4. Ver el cierre
+  local al inicio de `TECH_PLAN.md` para evidencia, límites y pendientes vigentes.
+
 - Prioridad acordada el 2026-11-07: MVP con SQLite local, sin cuentas/nube.
   Continuar #15; después valorar #18 y #14. #10/#11/#16 y #19 aplazadas.
   Reejecución Android del día 7 disponible en el informe de #15: título/descripción,
@@ -83,7 +87,9 @@ src/theme/                        # Paletas y ThemeProvider
 __tests__/                        # 7 suites de dominio, SQL, proveedores, UI, gestos y arranque
 ```
 
-- SQLite: `tareas.db`, esquema **v2**, tablas `tasks` y `preferences`. Versionar siguientes cambios; nunca borrar datos para resolver una migración.
+- SQLite: `tareas.db`, esquema **v2** en `develop`. La rama local de integración usa
+  **v4** para archivo y fechas; ver estado y pruebas en `TECH_PLAN.md`. Nunca borrar
+  datos para resolver una migración.
 - Tarea: `id`, `title`, `description`, `status`, `createdAt`, `updatedAt`, `columnEnteredAt`. Título recortado 1–120; descripción opcional hasta 2000. Orden por entrada en columna descendente, desempate por ID. Editar texto no reordena.
 - Repositorios de tareas y preferencias comparten una cola. SQL parametrizado y estado en memoria solo después del commit. Conservar estas garantías al añadir sincronización.
 

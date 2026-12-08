@@ -51,6 +51,8 @@ export default function BoardScreen() {
       </FadeIn>}
     </View>
     <View style={styles.footer} testID="board-footer">
+      <Pressable accessibilityRole="button" style={styles.archive} disabled={busy || initialLoading || !!error}
+        onPress={() => router.push('/archive')}><Text style={[styles.undoText, { color: colors.primary }]}>Archivo</Text></Pressable>
       <Button label="＋ Nueva tarea" disabled={initialLoading || !!error || busy} onPress={() => router.push('/task')} />
     </View>
     </KeyboardAvoidingView>
@@ -68,6 +70,7 @@ const createStyles = (colors: Palette) => StyleSheet.create({
   error: { color: colors.danger, fontSize: 16, textAlign: 'center' },
   preferenceError: { color: colors.danger, fontSize: 13, marginHorizontal: 24, marginBottom: 8 },
   footer: { paddingHorizontal: 24, paddingTop: 12, paddingBottom: 12, gap: 12 },
+  archive: { minHeight: 48, alignItems: 'center', justifyContent: 'center' },
   notice: { position: 'absolute', bottom: 8, left: 24, right: 24, zIndex: 1, elevation: 4,
     backgroundColor: colors.notice, borderRadius: 16, paddingLeft: 16, boxShadow: colors.cardShadow,
     flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap' },

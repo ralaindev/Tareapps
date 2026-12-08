@@ -1,14 +1,18 @@
+/// <reference types="node" />
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import type { SQLiteDatabase } from 'expo-sqlite';
 import type { TaskInput } from '../src/features/tasks/model';
 
 // Only the Expo native bridge and UUID source are mocked. SQL, constraints,
-// PRAGMA user_version, commits and rollbacks run against real in-memory SQLite
-// via Node 24's built-in node:sqlite. No database files or native modules are used.
+// PRAGMA user_version, commits and rollbacks run against real SQLite via Node 24.
+// Most tests use memory; the restart test explicitly opens a temporary file.
 jest.mock('expo-sqlite', () => ({
-  openDatabaseAsync: jest.fn(async () => {
+  openDatabaseAsync: jest.fn(async (name: string) => {
     const { DatabaseSync } = require('node:sqlite');
-    const sqlite = new DatabaseSync(':memory:');
+    const sqlite = new DatabaseSync(name === 'tareas.db' ? ':memory:' : name);
     const adapter = {
       execAsync: jest.fn(async (sql: string) => { sqlite.exec(sql); }),
       getFirstAsync: jest.fn(async (sql: string, ...params: (string | number)[]) =>
@@ -57,9 +61,43 @@ afterEach(async () => {
 });
 
 describe('SQLite task repository', () => {
+  it('upgrades Archive v3 to v4 after rollback, then preserves the deadline through archive and restore', async () => {
+    const { migrateDatabase } = require('../src/storage/migrations') as typeof import('../src/storage/migrations');
+    const original = await repository.create({ ...input, status: 'done' });
+    const archived = await repository.archive(original.id, original.updatedAt);
+    await database.execAsync('ALTER TABLE tasks DROP COLUMN deadline; PRAGMA user_version = 3;');
+    const exec = database.execAsync.bind(database);
+    jest.spyOn(database, 'execAsync').mockImplementationOnce(async sql => { await exec(sql); throw Error('v4 interrupted'); });
+    await expect(migrateDatabase(database)).rejects.toThrow('v4 interrupted');
+    expect(await database.getFirstAsync('PRAGMA user_version')).toEqual({ user_version: 3 });
+    expect(await database.getAllAsync('SELECT * FROM tasks')).toEqual([archived]);
+    await migrateDatabase(database);
+    expect(await repository.loadArchived()).toEqual([archived]);
+    await repository.restoreArchived(archived.id, archived.updatedAt);
+    const deadline = { kind: 'timed' as const, date: '2026-03-29', time: '02:30', zone: 'Europe/Madrid', instant: Date.parse('2026-03-29T01:30:00Z') };
+    const updated = await repository.update(original.id, { ...input, status: 'done', deadline });
+    const again = await repository.archive(updated.id, updated.updatedAt);
+    expect(await repository.load()).toEqual([]);
+    expect(await repository.loadArchived()).toEqual([{ ...again, deadline }]);
+    const restored = await repository.restoreArchived(again.id, again.updatedAt);
+    expect(restored.deadline).toEqual(deadline);
+    expect(restored.columnEnteredAt).toBe(original.columnEnteredAt);
+    expect(await repository.load()).toEqual([restored]);
+  });
+
+  it('upgrades the isolated FE01 provisional v3 without losing its stored deadlines', async () => {
+    const { migrateDatabase } = require('../src/storage/migrations') as typeof import('../src/storage/migrations');
+    const original = await repository.create({ ...input, deadline: { kind: 'day', date: '2026-12-15' } });
+    await database.execAsync('DROP INDEX tasks_archive_order; ALTER TABLE tasks DROP COLUMN archivedAt; PRAGMA user_version = 3;');
+    await migrateDatabase(database);
+    expect(await database.getFirstAsync('PRAGMA user_version')).toEqual({ user_version: 4 });
+    expect(await repository.load()).toEqual([original]);
+    expect(await repository.loadArchived()).toEqual([]);
+  });
+
   it('migrates once, persists bound input literally, and loads deterministic column order', async () => {
     const { migrateDatabase } = require('../src/storage/migrations') as typeof import('../src/storage/migrations');
-    expect(await database.getFirstAsync('PRAGMA user_version')).toEqual({ user_version: 2 });
+    expect(await database.getFirstAsync('PRAGMA user_version')).toEqual({ user_version: 4 });
     const first = await repository.create({ ...input, title: "  O'Brien ?; DROP TABLE tasks; --  " });
     await migrateDatabase(database);
     const second = await repository.create(input);
@@ -183,10 +221,11 @@ describe('SQLite task repository', () => {
 
   it('upgrades version one without changing tasks and persists the view preference independently', async () => {
     const original = await repository.create(input);
-    await database.execAsync('DROP TABLE preferences; PRAGMA user_version = 1;');
+    await database.execAsync(`DROP INDEX tasks_archive_order; ALTER TABLE tasks DROP COLUMN archivedAt; ALTER TABLE tasks DROP COLUMN deadline;
+      DROP TABLE preferences; PRAGMA user_version = 1;`);
     const { migrateDatabase } = require('../src/storage/migrations') as typeof import('../src/storage/migrations');
     await migrateDatabase(database);
-    expect(await database.getFirstAsync('PRAGMA user_version')).toEqual({ user_version: 2 });
+    expect(await database.getFirstAsync('PRAGMA user_version')).toEqual({ user_version: 4 });
     expect(await repository.load()).toEqual([original]);
     const { preferencesRepository } = require('../src/features/preferences/repository') as typeof import('../src/features/preferences/repository');
     expect(await preferencesRepository.loadViewMode()).toBe('detailed');
@@ -211,6 +250,106 @@ describe('SQLite task repository', () => {
     await database.execAsync('DROP TRIGGER fail_preference');
     await preferencesRepository.saveViewMode('detailed');
     expect(await preferencesRepository.loadViewMode()).toBe('detailed');
+  });
+
+  it('rolls back the v2 upgrade without changing tasks or preferences, then upgrades without archiving anything', async () => {
+    const { migrateDatabase } = require('../src/storage/migrations') as typeof import('../src/storage/migrations');
+    const original = await repository.create({ ...input, status: 'done' });
+    await database.execAsync(`DROP INDEX tasks_archive_order; ALTER TABLE tasks DROP COLUMN archivedAt; ALTER TABLE tasks DROP COLUMN deadline;
+      INSERT INTO preferences VALUES ('fixture', 'keep'); PRAGMA user_version = 2;`);
+    const exec = database.execAsync.bind(database);
+    jest.spyOn(database, 'execAsync').mockImplementationOnce(async sql => {
+      await exec(sql);
+      throw new Error('upgrade interrupted');
+    });
+    await expect(migrateDatabase(database)).rejects.toThrow('upgrade interrupted');
+    expect(await database.getFirstAsync('PRAGMA user_version')).toEqual({ user_version: 2 });
+    expect(await database.getFirstAsync("SELECT name FROM pragma_table_info('tasks') WHERE name = 'archivedAt'")).toBeNull();
+    expect(await database.getFirstAsync("SELECT name FROM sqlite_master WHERE name = 'tasks_archive_order'")).toBeNull();
+    expect(await database.getAllAsync('SELECT * FROM tasks')).toEqual([original]);
+    expect(await database.getAllAsync('SELECT * FROM preferences')).toEqual([{ key: 'fixture', value: 'keep' }]);
+    await migrateDatabase(database);
+    expect(await database.getFirstAsync('PRAGMA user_version')).toEqual({ user_version: 4 });
+    expect(await repository.load()).toEqual([original]);
+    expect(await repository.loadArchived()).toEqual([]);
+  });
+
+  it('guards archived tasks against active writes and stale operations and restores canonical order', async () => {
+    const pending = await repository.create(input);
+    await expect(repository.archive(pending.id, pending.updatedAt)).rejects.toThrow(/tareas hechas/);
+    const { task: first, previous } = await repository.move(pending.id, 'done');
+    const second = await repository.create({ ...input, title: 'Otra hecha', status: 'done' });
+    await expect(repository.archive(first.id, previous.updatedAt)).rejects.toThrow(/cambió/);
+    const archivedFirst = await repository.archive(first.id, first.updatedAt);
+    const archivedSecond = await repository.archive(second.id, second.updatedAt);
+    expect(archivedFirst).toEqual({ ...first, archivedAt: archivedFirst.updatedAt, updatedAt: archivedFirst.updatedAt });
+    expect(await repository.load()).toEqual([]);
+    expect(await repository.loadArchived()).toEqual([archivedSecond, archivedFirst]);
+    await expect(repository.archive(first.id, first.updatedAt)).rejects.toThrow(/no existe/);
+    await expect(repository.update(first.id, input)).rejects.toThrow(/no existe/);
+    await expect(repository.move(first.id, 'pending')).rejects.toThrow(/no existe/);
+    await expect(repository.removeWithSnapshot(first.id)).rejects.toThrow(/no existe/);
+    await expect(repository.restore(previous, first.updatedAt)).rejects.toThrow(/no existe/);
+    await expect(repository.restoreDeleted(first)).rejects.toThrow();
+    await repository.remove(first.id);
+    expect(await repository.loadArchived()).toEqual([archivedSecond, archivedFirst]);
+    await expect(repository.restoreArchived(first.id, first.updatedAt)).rejects.toThrow(/cambió/);
+    const restoredSecond = await repository.restoreArchived(second.id, archivedSecond.updatedAt);
+    const restoredFirst = await repository.restoreArchived(first.id, archivedFirst.updatedAt);
+    expect(restoredFirst).toEqual({ ...first, updatedAt: restoredFirst.updatedAt });
+    expect(await repository.load()).toEqual([restoredSecond, restoredFirst]);
+    expect(await repository.loadArchived()).toEqual([]);
+    await expect(repository.restoreArchived(first.id, archivedFirst.updatedAt)).rejects.toThrow(/archivo/);
+    await expect(repository.restore(previous, first.updatedAt)).rejects.toThrow(/ha cambiado/);
+  });
+
+  it('keeps visibility unchanged when archiving or restoring fails and allows retry', async () => {
+    const task = await repository.create({ ...input, status: 'done' });
+    const fail = `CREATE TRIGGER fail_archive BEFORE UPDATE OF archivedAt ON tasks
+      BEGIN SELECT RAISE(ABORT, 'archive write failed'); END;`;
+    await database.execAsync(fail);
+    await expect(repository.archive(task.id, task.updatedAt)).rejects.toThrow('archive write failed');
+    expect(await repository.load()).toEqual([task]);
+    expect(await repository.loadArchived()).toEqual([]);
+    await database.execAsync('DROP TRIGGER fail_archive');
+    const archived = await repository.archive(task.id, task.updatedAt);
+    await database.execAsync(fail);
+    await expect(repository.restoreArchived(task.id, archived.updatedAt)).rejects.toThrow('archive write failed');
+    expect(await repository.load()).toEqual([]);
+    expect(await repository.loadArchived()).toEqual([archived]);
+    await database.execAsync('DROP TRIGGER fail_archive');
+    await expect(repository.restoreArchived(task.id, archived.updatedAt)).resolves.toMatchObject({ id: task.id });
+  });
+
+  it('reloads archived data from a file after closing SQLite and rebuilding the repository', async () => {
+    const folder = mkdtempSync(join(tmpdir(), 'tareapps-archive-'));
+    let connection: SQLiteDatabase | undefined;
+    async function restart() {
+      if (connection) {
+        await connection.closeAsync();
+        connection = undefined;
+      }
+      jest.resetModules();
+      const sqlite = require('expo-sqlite') as typeof import('expo-sqlite');
+      connection = await sqlite.openDatabaseAsync(join(folder, 'archive.db'));
+      jest.mocked(sqlite.openDatabaseAsync).mockResolvedValueOnce(connection);
+      return (require('../src/features/tasks/repository') as typeof import('../src/features/tasks/repository')).taskRepository;
+    }
+    try {
+      const before = await restart();
+      const task = await before.create({ ...input, status: 'done' });
+      const archived = await before.archive(task.id, task.updatedAt);
+      const after = await restart();
+      expect(await after.load()).toEqual([]);
+      expect(await after.loadArchived()).toEqual([archived]);
+      const restored = await after.restoreArchived(task.id, archived.updatedAt);
+      const reopened = await restart();
+      expect(await reopened.load()).toEqual([restored]);
+      expect(await reopened.loadArchived()).toEqual([]);
+    } finally {
+      await connection?.closeAsync();
+      rmSync(folder, { recursive: true, force: true });
+    }
   });
 
   it('persists theme independently of board view and leaves tasks intact', async () => {

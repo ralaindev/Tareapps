@@ -1,6 +1,6 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 
-export const DATABASE_VERSION = 2;
+export const DATABASE_VERSION = 4;
 
 export async function migrateDatabase(database: SQLiteDatabase): Promise<void> {
   // Schema changes and their version are committed (or rolled back) together.
@@ -33,6 +33,22 @@ export async function migrateDatabase(database: SQLiteDatabase): Promise<void> {
         );
         PRAGMA user_version = 2;
       `);
+    }
+    const columns = version === 3 ? await database.getAllAsync<{ name: string }>('PRAGMA table_info(tasks)') : [];
+    const hasDeadline = columns.some(column => column.name === 'deadline');
+    const hasArchive = columns.some(column => column.name === 'archivedAt');
+    if (version === 3 && !hasArchive && !hasDeadline) throw new Error('No se reconoce el esquema local v3.');
+    if (version < 3 || (version === 3 && !hasArchive)) {
+      await database.execAsync(`
+        ALTER TABLE tasks ADD COLUMN archivedAt INTEGER
+          CHECK(archivedAt IS NULL OR (status = 'done' AND typeof(archivedAt) = 'integer' AND archivedAt >= 0));
+        CREATE INDEX tasks_archive_order ON tasks(archivedAt DESC, id ASC) WHERE archivedAt IS NOT NULL;
+        PRAGMA user_version = 3;
+      `);
+    }
+    if (version < 4) {
+      if (!hasDeadline) await database.execAsync('ALTER TABLE tasks ADD COLUMN deadline TEXT;');
+      await database.execAsync('PRAGMA user_version = 4;');
     }
   });
 }

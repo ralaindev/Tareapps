@@ -24,6 +24,7 @@ function AppNavigator() {
     <StatusBar style={isDark ? 'light' : 'dark'} />
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}>
       <Stack.Screen name="index" />
+      <Stack.Screen name="archive" />
       <Stack.Screen name="task" options={{ presentation: 'modal' }} />
     </Stack>
   </NavigationThemeProvider>;
