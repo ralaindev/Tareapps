@@ -2,6 +2,43 @@
 
 ## Continuación: GitHub y nube
 
+### Siguiente iteración local — [checklist de tareas](https://github.com/ralaindev/Tareapps/issues/17)
+
+Propuesta documentada en SDD (CHK01–CHK04) en la rama `feat/local-task-checklists`,
+separada del archivo local. Sin cambios de esquema todavía. El trabajo
+del archivo ya usa v3 en su rama; **no publicar dos esquemas v3 incompatibles**.
+Avanzar dominio y formulario sin migración; integrar sobre la base que incluya el
+archivo y asignar al checklist la siguiente versión libre (v4 si el archivo entra
+como v3). Reconfirmar la numeración al integrar.
+
+1. **Dominio (CHK01–02):** tipo de paso con ID estable, texto y marca; validar
+   límites, IDs únicos y orden. Calcular el progreso en memoria. Usar operaciones
+   inmutables para que el borrador no pueda mutar la tarea guardada.
+2. **Persistencia (CHK04):** propuesta: columna JSON para la lista ordenada, con
+   valor inicial `[]`. Como los pasos son acotados, se guardan con su tarea y no
+   requieren consultas independientes, una sola escritura evita cambios parciales.
+   Leer y validar el JSON; un valor inválido produce error recuperable, no se trata
+   como lista vacía ni se sobrescribe. Usar SQL parametrizado, cola y transacción
+   existentes. Actualizar `updatedAt` al guardar pasos, sin cambiar `columnEnteredAt`.
+   Conservar la lista al mover, archivar, restaurar y deshacer un borrado; mantener
+   copia independiente en el snapshot. Probar migración desde v2 y desde el esquema
+   del archivo, fallo forzado, reapertura del fichero y recuperación de la tarea.
+3. **Formulario y tarjetas (CHK01–03):** guardar y descartar pasos con el borrador
+   existente; describir cada control de marcado y retirada con el nombre del paso,
+   exponer el estado marcado y no anunciar el progreso al teclear. Usar altura
+   flexible y mantener Guardar alcanzable con teclado y texto ampliado. En Detallada
+   mostrar solo el resumen; Compacta y la búsqueda no cambian.
+4. **Verificación:** lint, tipos, regresiones y SQLite real; ejecutar el flujo en
+   Android/iOS con pasos válidos e inválidos, cambios sin guardar, marcar el último
+   sin mover de estado, reinicio y borrado/Deshacer. Registrar capturas reales y
+   verificar lector, texto ampliado y teclado; distinguir lo pendiente por plataforma.
+
+**Estado:** validación, cálculo de progreso y editor de borrador implementados.
+Lint, tipos y 93 tests correctos. En Android, una vista de prueba aislada verificó
+añadir, escribir, marcar y quitar pasos sin persistir. Informe local en
+`D:\tools\tareapps-mobile\artifacts\17-checklist\INFORME.html`. El editor no se
+ofrece en el formulario principal hasta disponer de persistencia y guardado atómico.
+
 ### Prioridad vigente — MVP local, 2026-11-07
 
 El usuario prioriza el MVP con la base SQLite de la app. Se retoma #15 sin nube ni

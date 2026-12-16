@@ -461,3 +461,39 @@ cloud, no requisitos implementados por esta entrega.
 Verificación: pruebas de función pura y de integración React con capa nativa/repositorios
 simulados, más lint y tipos. Teclado, texto ampliado, foco y lector en iOS/Android requieren
 validación física separada; la auditoría #19 permanece pausada.
+
+## Checklist local — [issue #17](https://github.com/ralaindev/Tareapps/issues/17)
+
+**Propuesta para el MVP local.** Una tarea puede tener de 0 a 20 pasos. Cada paso
+tiene un identificador estable, un texto de 1 a 120 caracteres tras recortar espacios
+exteriores y una marca de completado. «Añadir paso» lo coloca al final, sin marcar;
+editar, marcar y quitar afectan solo al paso elegido. Se admiten textos repetidos.
+No hay reordenación manual en esta entrega: quitar un paso conserva el orden relativo
+de los demás.
+
+Los pasos se editan en el formulario de alta y edición junto con el título y la
+descripción. Guardar confirma todos los cambios juntos; cancelar o descartar no
+persiste ninguno. Quitar un paso modifica solo el borrador hasta guardar. Un error
+de guardado conserva el borrador. Los pasos incompletos no impiden mover la tarea a
+Hecho, y completar todos los pasos no cambia el estado de la tarea.
+
+```text
+Editar tarea
+  Pasos · 1 de 2 completados
+  [✓] Revisar el texto     [Quitar paso]
+  [ ] Comprobar el enlace  [Quitar paso]
+  [+ Añadir paso]
+                              [Guardar cambios]
+```
+
+En Detallada, una tarea con pasos muestra «1 de 2 pasos completados»; tocar la tarjeta
+abre el formulario existente. Compacta sigue mostrando solo el título. La búsqueda
+continúa consultando título y descripción, no los pasos. No se añaden asignaciones,
+adjuntos, recurrencia, cuentas ni sincronización.
+
+| ID | Resultado observable |
+| --- | --- |
+| CHK01 | Se pueden añadir, editar, marcar y quitar pasos. Se respetan los límites y el orden; un campo inválido no se guarda y explica cómo corregirlo. |
+| CHK02 | El progreso se calcula a partir de los pasos guardados; no cambia el estado de la tarea ni su posición en el tablero. |
+| CHK03 | Detallada muestra el progreso solo si hay pasos; Compacta muestra solo el título. Se puede recorrer y editar el checklist con lector de pantalla y texto ampliado, sin perder acceso a Guardar. |
+| CHK04 | El checklist persiste tras reiniciar, se conserva al mover y vuelve íntegro al deshacer un borrado. Un guardado o una migración fallidos no dejan cambios parciales ni borran tareas o preferencias. |
