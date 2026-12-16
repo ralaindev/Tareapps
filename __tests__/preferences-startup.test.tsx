@@ -14,6 +14,8 @@ jest.mock('expo-splash-screen', () => ({ hideAsync: jest.fn<() => Promise<void>>
 function makeRepository() {
   return {
     loadViewMode: jest.fn<typeof preferencesRepository.loadViewMode>().mockResolvedValue('detailed'),
+    loadAppearanceDesign: jest.fn<typeof preferencesRepository.loadAppearanceDesign>().mockResolvedValue('mesa'),
+    saveAppearanceDesign: jest.fn<typeof preferencesRepository.saveAppearanceDesign>().mockResolvedValue(undefined),
     loadThemeMode: jest.fn<typeof preferencesRepository.loadThemeMode>().mockResolvedValue('light'),
     saveViewMode: jest.fn<typeof preferencesRepository.saveViewMode>().mockResolvedValue(undefined),
     saveThemeMode: jest.fn<typeof preferencesRepository.saveThemeMode>().mockResolvedValue(undefined),

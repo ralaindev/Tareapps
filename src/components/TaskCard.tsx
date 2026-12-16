@@ -1,4 +1,5 @@
 import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
+import type { AppearanceDesign } from '../features/preferences/design';
 import { type Task } from '../features/tasks/model';
 import { formatDeadline } from '../features/tasks/deadline';
 import { type Palette } from '../theme/tokens';
@@ -49,17 +50,23 @@ export function TaskCard({ task, busy, onEdit, onAdvance, onDelete, onTouchActiv
   );
 }
 
-const createStyles = (colors: Palette) => StyleSheet.create({
+const createStyles = (colors: Palette, design: AppearanceDesign) => StyleSheet.create({
   wrapper: { marginBottom: 20 },
-  card: { backgroundColor: colors.surface, borderRadius: 26, borderWidth: 1,
-    borderColor: colors.border, boxShadow: colors.cardShadow },
-  accent: { position: 'absolute', top: 26, left: 0, width: 4, height: 28, borderTopRightRadius: 4, borderBottomRightRadius: 4 },
+  card: { backgroundColor: design === 'mesa' ? colors.surface : 'transparent',
+    borderWidth: design === 'mesa' ? 1 : 0, borderColor: colors.border,
+    borderBottomWidth: design === 'margen' ? 0 : 1,
+    borderTopLeftRadius: design === 'mesa' ? 4 : 0, borderTopRightRadius: design === 'mesa' ? 12 : 0,
+    borderBottomLeftRadius: design === 'mesa' ? 6 : 0, borderBottomRightRadius: design === 'mesa' ? 8 : 0,
+    borderLeftWidth: design === 'margen' ? 1 : 0, boxShadow: colors.cardShadow },
+  accent: { position: 'absolute', top: 26, left: design === 'margen' ? -5 : 0,
+    width: design === 'margen' ? 9 : 4, height: design === 'margen' ? 9 : 28,
+    borderRadius: design === 'margen' ? 5 : 2 },
   content: { padding: 24, minHeight: 88 },
   titleRow: { flexDirection: 'row', gap: 10, alignItems: 'flex-start' },
-  title: { color: colors.text, fontSize: 22, fontWeight: '700', flex: 1, lineHeight: 30, letterSpacing: -0.4 },
+  title: { color: colors.text, fontSize: 22, fontWeight: '700', fontFamily: design === 'cuaderno' ? 'serif' : undefined, flex: 1, lineHeight: 30, letterSpacing: -0.4 },
   description: { marginTop: 10, color: colors.muted, fontSize: 16, lineHeight: 24 },
   actionRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between',
     borderTopWidth: 1, borderTopColor: colors.border, marginHorizontal: 24, paddingVertical: 12, gap: 8 },
-  action: { minHeight: 48, justifyContent: 'center', paddingHorizontal: 16, borderRadius: 14, backgroundColor: colors.primarySoft, marginLeft: 'auto' },
+  action: { minHeight: 48, justifyContent: 'center', paddingHorizontal: 16, borderRadius: design === 'mesa' ? 8 : 3, backgroundColor: colors.primarySoft, marginLeft: 'auto' },
   actionText: { color: colors.primary, fontWeight: '600', fontSize: 15 },
 });

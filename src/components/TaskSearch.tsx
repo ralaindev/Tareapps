@@ -1,5 +1,6 @@
 import { useRef, type ComponentRef } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import type { AppearanceDesign } from '../features/preferences/design';
 import { useTasks } from '../features/tasks/TasksProvider';
 import type { Palette } from '../theme/tokens';
 import { useThemedStyles } from '../theme/ThemeProvider';
@@ -28,9 +29,11 @@ export function TaskSearchField({ query, onChange, label }: {
   </View>;
 }
 
-const createStyles = (colors: Palette) => StyleSheet.create({
+const createStyles = (colors: Palette, design: AppearanceDesign) => StyleSheet.create({
   container: { flexDirection: 'row', alignItems: 'center', marginHorizontal: 24, marginBottom: 12,
-    borderWidth: 1, borderColor: colors.border, borderRadius: 16, backgroundColor: colors.surface },
+    borderWidth: design === 'cuaderno' ? 0 : 1, borderBottomWidth: 1, borderLeftWidth: design === 'margen' ? 3 : undefined,
+    borderColor: colors.border, borderRadius: design === 'mesa' ? 12 : 0,
+    backgroundColor: design === 'cuaderno' ? 'transparent' : colors.surface },
   input: { flex: 1, minWidth: 0, minHeight: 48, paddingHorizontal: 16, paddingVertical: 12, fontSize: 16, color: colors.text },
   clear: { minWidth: 48, minHeight: 48, alignItems: 'center', justifyContent: 'center' },
   clearText: { color: colors.primary, fontSize: 24 },

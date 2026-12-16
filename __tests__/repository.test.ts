@@ -355,10 +355,15 @@ describe('SQLite task repository', () => {
   it('persists theme independently of board view and leaves tasks intact', async () => {
     const { preferencesRepository } = require('../src/features/preferences/repository') as typeof import('../src/features/preferences/repository');
     const original = await repository.create(input);
+    expect(await preferencesRepository.loadAppearanceDesign()).toBe('mesa');
+    await preferencesRepository.saveAppearanceDesign('cuaderno');
     expect(await preferencesRepository.loadThemeMode()).toBe('light');
     await preferencesRepository.saveViewMode('compact');
     await preferencesRepository.saveThemeMode('dark');
     expect(await preferencesRepository.loadThemeMode()).toBe('dark');
+    expect(await preferencesRepository.loadAppearanceDesign()).toBe('cuaderno');
+    await preferencesRepository.saveAppearanceDesign('margen');
+    expect(await preferencesRepository.loadAppearanceDesign()).toBe('margen');
     expect(await preferencesRepository.loadViewMode()).toBe('compact');
     await preferencesRepository.saveThemeMode('light');
     expect(await preferencesRepository.loadThemeMode()).toBe('light');

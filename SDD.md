@@ -4,7 +4,7 @@
 
 ## 1. Producto y alcance aprobado
 
-**En foco** es una aplicación personal de tareas para **iOS y Android**, local y utilizable sin conexión. Su tablero permite concentrarse en una columna cada vez y organizar tareas en tres estados fijos: **Pendiente**, **En curso** y **Hecho**. La interfaz es clara, en español, con tema claro y acento violeta.
+**En foco** es una aplicación personal de tareas para **iOS y Android**, local y utilizable sin conexión. Su tablero permite concentrarse en una columna cada vez y organizar tareas en tres estados fijos: **Pendiente**, **En curso** y **Hecho**. La interfaz está en español y ofrece los diseños Cuaderno, Sobre la mesa y Margen en claro y oscuro. Ajustes guarda el diseño localmente, con Sobre la mesa como valor inicial para instalaciones nuevas y existentes sin esta preferencia.
 
 Esta especificación recoge el comportamiento aprobado de la aplicación implementada. El plan técnico está en [TECH_PLAN.md](TECH_PLAN.md) y las instrucciones y el estado de verificación en [README.md](README.md). La validación en dispositivos sigue pendiente.
 

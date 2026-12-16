@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react-native';
 import BoardScreen from '../src/app/index';
+import SettingsScreen from '../src/app/settings';
 import { TasksProvider, useTasks } from '../src/features/tasks/TasksProvider';
 import { taskRepository } from '../src/features/tasks/repository';
 import { STATUS_LABELS, type Task } from '../src/features/tasks/model';
@@ -9,7 +10,7 @@ import { preferencesRepository } from '../src/features/preferences/repository';
 import { router } from 'expo-router';
 import { Alert, Button, SectionList } from 'react-native';
 import { ThemeProvider } from '../src/theme/ThemeProvider';
-import { darkColors, lightColors } from '../src/theme/tokens';
+import { appearanceColors, darkColors, lightColors } from '../src/theme/tokens';
 import { TaskForm } from '../src/components/TaskForm';
 
 const mockSetPage = jest.fn();
@@ -21,7 +22,8 @@ jest.mock('../src/features/tasks/repository', () => ({
   taskRepository: { load: jest.fn(), create: jest.fn(), update: jest.fn(), remove: jest.fn(), move: jest.fn(), restore: jest.fn(), removeWithSnapshot: jest.fn(), restoreDeleted: jest.fn() },
 }));
 jest.mock('../src/features/preferences/repository', () => ({
-  preferencesRepository: { loadViewMode: jest.fn(), saveViewMode: jest.fn(), loadThemeMode: jest.fn(), saveThemeMode: jest.fn() },
+  preferencesRepository: { loadViewMode: jest.fn(), saveViewMode: jest.fn(), loadThemeMode: jest.fn(), saveThemeMode: jest.fn(),
+    loadAppearanceDesign: jest.fn(), saveAppearanceDesign: jest.fn() },
 }));
 jest.mock('react-native-safe-area-context', () =>
   jest.requireActual<typeof import('react-native-safe-area-context/jest/mock')>('react-native-safe-area-context/jest/mock').default,
@@ -40,6 +42,8 @@ jest.mock('react-native-pager-view', () => {
 beforeEach(() => {
   jest.clearAllMocks();
   jest.mocked(taskRepository.load).mockResolvedValue([]);
+  jest.mocked(preferencesRepository.loadAppearanceDesign).mockResolvedValue('mesa');
+  jest.mocked(preferencesRepository.saveAppearanceDesign).mockResolvedValue(undefined);
   jest.mocked(preferencesRepository.loadViewMode).mockResolvedValue('detailed');
   jest.mocked(preferencesRepository.saveViewMode).mockResolvedValue(undefined);
   jest.mocked(preferencesRepository.loadThemeMode).mockResolvedValue('light');
@@ -53,6 +57,32 @@ async function mountBoard() {
 }
 
 describe('Board navigation', () => {
+  it('opens settings from the board', async () => {
+    await mountBoard();
+    await fireEvent.press(screen.getByRole('button', { name: 'Ajustes' }));
+    expect(router.push).toHaveBeenCalledWith('/settings');
+  });
+
+  it('applies the selected design only once it is saved, independently of dark mode', async () => {
+    jest.mocked(preferencesRepository.loadThemeMode).mockResolvedValue('dark');
+    await render(<BoardPreferencesProvider><ThemeProvider><TasksProvider>
+      <BoardScreen /><SettingsScreen />
+    </TasksProvider></ThemeProvider></BoardPreferencesProvider>);
+
+    const margin = screen.getByRole('radio', { name: 'Margen' });
+    expect(screen.getByRole('radio', { name: 'Sobre la mesa' , checked: true })).toBeTruthy();
+    jest.mocked(preferencesRepository.saveAppearanceDesign).mockRejectedValueOnce(new Error('Storage unavailable'));
+    await fireEvent.press(margin);
+    expect(screen.getByRole('alert')).toHaveTextContent(/No se pudo guardar el diseño/);
+    expect(screen.getByRole('radio', { name: 'Sobre la mesa' , checked: true })).toBeTruthy();
+
+    await fireEvent.press(screen.getByRole('radio', { name: 'Margen' }));
+    expect(preferencesRepository.saveAppearanceDesign).toHaveBeenLastCalledWith('margen');
+    expect(screen.getByRole('radio', { name: 'Margen' , checked: true })).toBeTruthy();
+    expect(screen.getByRole('header', { name: 'Mi tablero' })).toHaveStyle({ color: appearanceColors.margen.dark.text });
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
   it('keeps the full title in detailed cards and opens the task from its summary', async () => {
     const title = 'Preparar el material para revisar el estado del proyecto antes de la próxima reunión';
     const description = 'Preparar material\nRevisar notas\nAnotar dudas\nPreparar ejemplos';

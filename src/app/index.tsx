@@ -1,5 +1,7 @@
 import { router } from 'expo-router';
 import { ActivityIndicator, Alert, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import Svg, { Circle, Defs, Pattern, Rect } from 'react-native-svg';
+import type { AppearanceDesign } from '../features/preferences/design';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { BoardViewToggle } from '../components/BoardViewToggle';
 import { Button } from '../components/Button';
@@ -13,7 +15,7 @@ import { type Palette } from '../theme/tokens';
 import { useThemedStyles } from '../theme/ThemeProvider';
 
 export default function BoardScreen() {
-  const { colors, styles } = useThemedStyles(createStyles);
+  const { colors, styles, design } = useThemedStyles(createStyles);
   const { loading, error, busy, reload, undo, undoNotice, dismissUndo, searchTerm } = useTasks();
   const preferences = useBoardPreferences();
   const initialLoading = loading || preferences.loading;
@@ -21,6 +23,14 @@ export default function BoardScreen() {
   const bottomInset = Math.max(88, Math.round(88 * fontScale));
 
   return <SafeAreaView style={styles.screen}>
+    {design === 'mesa' && <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+      <Svg width="100%" height="100%" accessible={false}>
+        <Defs><Pattern id="paper-grain" width={7} height={7} patternUnits="userSpaceOnUse">
+          <Circle cx={2} cy={2} r={0.55} fill={colors.muted} opacity={0.16} />
+        </Pattern></Defs>
+        <Rect width="100%" height="100%" fill="url(#paper-grain)" />
+      </Svg>
+    </View>}
     <KeyboardAvoidingView style={styles.content} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
     <View style={styles.header}>
       <Text accessibilityRole="header" style={styles.heading}>Mi tablero</Text>
@@ -51,8 +61,13 @@ export default function BoardScreen() {
       </FadeIn>}
     </View>
     <View style={styles.footer} testID="board-footer">
-      <Pressable accessibilityRole="button" style={styles.archive} disabled={busy || initialLoading || !!error}
+      <View style={styles.footerLinks}>
+      <Pressable accessibilityRole="button" style={styles.footerLink} disabled={busy || initialLoading || !!error}
         onPress={() => router.push('/archive')}><Text style={[styles.undoText, { color: colors.primary }]}>Archivo</Text></Pressable>
+      <Pressable accessibilityRole="button" style={styles.footerLink} onPress={() => router.push('/settings')}>
+        <Text style={[styles.undoText, { color: colors.primary }]}>Ajustes</Text>
+      </Pressable>
+      </View>
       <Button label="＋ Nueva tarea" disabled={initialLoading || !!error || busy} onPress={() => router.push('/task')} />
     </View>
     </KeyboardAvoidingView>
@@ -61,16 +76,17 @@ export default function BoardScreen() {
 
 function message(cause: unknown) { return cause instanceof Error ? cause.message : 'Inténtalo de nuevo.'; }
 
-const createStyles = (colors: Palette) => StyleSheet.create({
+const createStyles = (colors: Palette, design: AppearanceDesign) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   header: { paddingHorizontal: 24, paddingTop: 12, paddingBottom: 16, flexDirection: 'row', alignItems: 'center', gap: 12, zIndex: 10 },
-  heading: { color: colors.text, fontSize: 27, fontWeight: '700', letterSpacing: -0.6, flex: 1 },
+  heading: { color: colors.text, fontSize: 27, fontWeight: '700', fontFamily: design === 'cuaderno' ? 'serif' : undefined, letterSpacing: -0.6, flex: 1 },
   content: { flex: 1 },
   center: { flex: 1, padding: 24, gap: 20, justifyContent: 'center' },
   error: { color: colors.danger, fontSize: 16, textAlign: 'center' },
   preferenceError: { color: colors.danger, fontSize: 13, marginHorizontal: 24, marginBottom: 8 },
   footer: { paddingHorizontal: 24, paddingTop: 12, paddingBottom: 12, gap: 12 },
-  archive: { minHeight: 48, alignItems: 'center', justifyContent: 'center' },
+  footerLinks: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-evenly' },
+  footerLink: { minHeight: 48, paddingHorizontal: 12, alignItems: 'center', justifyContent: 'center' },
   notice: { position: 'absolute', bottom: 8, left: 24, right: 24, zIndex: 1, elevation: 4,
     backgroundColor: colors.notice, borderRadius: 16, paddingLeft: 16, boxShadow: colors.cardShadow,
     flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap' },

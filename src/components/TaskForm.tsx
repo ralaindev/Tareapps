@@ -1,3 +1,4 @@
+import type { AppearanceDesign } from '../features/preferences/design';
 import { router, usePreventRemove } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
@@ -137,7 +138,7 @@ export function TaskForm({ task }: { task?: Task }) {
   </SafeAreaView>;
 }
 
-const createStyles = (colors: Palette) => StyleSheet.create({
+const createStyles = (colors: Palette, design: AppearanceDesign) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   flex: { flex: 1 },
   header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingTop: 8, gap: 16, flexWrap: 'wrap' },
@@ -149,7 +150,9 @@ const createStyles = (colors: Palette) => StyleSheet.create({
     borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
   label: { fontSize: 16, color: colors.text, fontWeight: '600', marginTop: 8 },
   optional: { fontWeight: '400', color: colors.muted },
-  input: { borderWidth: 1, borderColor: colors.border, borderRadius: 16, padding: 18,
+  input: { borderWidth: design === 'cuaderno' ? 0 : 1, borderBottomWidth: 1,
+    borderLeftWidth: design === 'margen' ? 3 : undefined, borderColor: colors.border,
+    borderRadius: design === 'mesa' ? 9 : 0, padding: 18,
     backgroundColor: colors.surface, fontSize: 17, color: colors.text, minHeight: 62 },
   hint: { textAlign: 'right', fontSize: 12, color: colors.muted },
   help: { fontSize: 14, lineHeight: 21, color: colors.muted },

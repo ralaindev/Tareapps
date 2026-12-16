@@ -1,6 +1,6 @@
 # En foco
 
-Aplicación personal de tareas para **iOS y Android**, en español, con temas claro y oscuro y acento violeta. El producto aprobado funciona localmente y sin conexión: tres columnas fijas, **Pendiente**, **En progreso** y **Hecho**, sin servidor ni inicio de sesión.
+Aplicación personal de tareas para **iOS y Android**, en español, con tres diseños y temas claro y oscuro. El producto aprobado funciona localmente y sin conexión: tres columnas fijas, **Pendiente**, **En progreso** y **Hecho**, sin servidor ni inicio de sesión.
 
 ## Documentación
 
@@ -33,6 +33,7 @@ Pedir a AIran: **«Lee AGENTS.md y la sección de continuación de TECH_PLAN.md.
 - Una columna visible, con pestañas y contadores; cambio mediante pulsación o swipe horizontal.
 - Cabecera mínima con «Mi tablero» y un único icono que alterna Detallada/Compacta. El icono representa la vista de destino; mantenerlo pulsado muestra su nombre. Detallada conserva columna, descripción y acciones; Compacta agrupa los tres estados con tarjetas de solo título.
 - La vista elegida se guarda entre sesiones. Crear desde Compacta mantiene ese modo y vuelve al inicio de Pendiente.
+- En **Ajustes → Diseño**, elige **Cuaderno**, **Sobre la mesa** (predeterminado) o **Margen**. Se guarda en el dispositivo y se aplica también a la vista compacta, el formulario y Archivo.
 - Botón de luna/sol junto al icono de vista, en la esquina superior derecha, para alternar entre tema claro y oscuro. La elección se guarda y se aplica también al formulario y la barra de estado.
 - Las tarjetas detalladas muestran título, descripción y acción, sin metadatos repetidos; las pestañas presentan nombre y contador en la misma línea. «＋ Nueva tarea» mantiene su botón con texto en el pie.
 - En ambas vistas, arrastrar una tarjeta a la derecha descubre una papelera roja. Soltar pasado un tercio del ancho elimina; regresar antes de soltar cancela. «Deshacer» restaura datos, estado y posición. En Detallada, cambia de sección desde las pestañas o deslizando fuera de las tarjetas.
