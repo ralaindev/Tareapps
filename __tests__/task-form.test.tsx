@@ -27,6 +27,7 @@ const mockTasks = {
   create: jest.fn<ReturnType<typeof useTasks>['create']>(),
   update: jest.fn<ReturnType<typeof useTasks>['update']>(),
   remove: jest.fn<ReturnType<typeof useTasks>['remove']>(),
+  archive: jest.fn<ReturnType<typeof useTasks>['archive']>(),
   busy: false,
 };
 const disablePrevention = jest.fn<() => void>();
@@ -46,6 +47,7 @@ beforeEach(() => {
   mockTasks.create.mockReset().mockResolvedValue(original);
   mockTasks.update.mockReset().mockResolvedValue(original);
   mockTasks.remove.mockReset().mockResolvedValue(undefined);
+  mockTasks.archive.mockReset().mockResolvedValue(undefined);
   jest.mocked(usePreventRemove).mockImplementation((enabled, callback) => {
     preventionEnabled = enabled;
     if (!callback) throw new Error('TaskForm must register an exit prevention callback');
@@ -61,6 +63,52 @@ afterEach(async () => {
 });
 
 describe('TaskForm', () => {
+  it('only archives saved Hecho tasks, and only after confirmation', async () => {
+    const done = { ...original, status: 'done' as const };
+    await render(<TaskForm task={done} />);
+    const archive = () => screen.getByRole('button', { name: 'Archivar tarea' });
+    await fireEvent.changeText(screen.getByLabelText('Título'), 'Cambio sin guardar');
+    expect(archive()).toBeDisabled();
+    await fireEvent.changeText(screen.getByLabelText('Título'), done.title);
+    await fireEvent.press(archive());
+    expect(Alert.alert).toHaveBeenLastCalledWith('¿Archivar tarea?', expect.stringContaining('restaurarla'), expect.any(Array));
+    expect(mockTasks.archive).not.toHaveBeenCalled();
+    mockTasks.archive.mockRejectedValueOnce(new Error('No se pudo archivar.'));
+    await act(() => { alertButton('Archivar').onPress?.(); });
+    expect(screen.getByRole('alert')).toHaveTextContent('No se pudo archivar.');
+    expect(router.dismissTo).not.toHaveBeenCalled();
+    await fireEvent.press(archive());
+    await act(() => { alertButton('Archivar').onPress?.(); });
+    expect(mockTasks.archive.mock.calls).toEqual([[done], [done]]);
+    expect(router.dismissTo).toHaveBeenCalledWith('/');
+  });
+
+  it('submits the adjusted instant for a newly entered time in a DST gap', async () => {
+    await render(<TaskForm />);
+    await fireEvent.changeText(screen.getByLabelText('Título'), 'Entrega');
+    await fireEvent.press(screen.getByRole('radio', { name: 'Día y hora' }));
+    await fireEvent.changeText(screen.getByLabelText('Día (AAAA-MM-DD)'), '2026-03-29');
+    await fireEvent.changeText(screen.getByLabelText('Zona horaria (IANA)'), 'Europe/Madrid');
+    await fireEvent.changeText(screen.getByLabelText('Hora (HH:MM)'), '25:00');
+    expect(screen.getByRole('button', { name: 'Crear tarea' })).toBeDisabled();
+    await fireEvent.changeText(screen.getByLabelText('Hora (HH:MM)'), '02:30');
+    expect(screen.getByText(/a las 03:30/)).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Crear tarea' }));
+    expect(mockTasks.create).toHaveBeenCalledWith({ title: 'Entrega', description: '', status: 'pending',
+      deadline: { kind: 'timed', date: '2026-03-29', time: '02:30', zone: 'Europe/Madrid', instant: Date.parse('2026-03-29T01:30:00Z') },
+    });
+  });
+
+  it('keeps the stored instant when only the title changes', async () => {
+    const deadline = { kind: 'timed' as const, date: '2026-03-29', time: '02:30', zone: 'Europe/Madrid',
+      instant: Date.parse('2026-03-29T01:30:00Z') };
+    await render(<TaskForm task={{ ...original, deadline }} />);
+    expect(screen.getByText(/Fecha guardada: .*03:30/)).toBeTruthy();
+    await fireEvent.changeText(screen.getByLabelText('Título'), 'Pan integral');
+    await fireEvent.press(screen.getByRole('button', { name: 'Guardar cambios' }));
+    expect(mockTasks.update).toHaveBeenCalledWith(original.id, { title: 'Pan integral', description: original.description, status: original.status });
+  });
+
   it('explains the required title without showing an error on opening or while first typing', async () => {
     await render(<TaskForm />);
     expect(screen.getByText('Título · obligatorio')).toBeTruthy();

@@ -7,7 +7,7 @@ import { STATUS_LABELS, type Task } from '../src/features/tasks/model';
 import { BoardPreferencesProvider } from '../src/features/preferences/BoardPreferencesProvider';
 import { preferencesRepository } from '../src/features/preferences/repository';
 import { router } from 'expo-router';
-import { Alert, Button, SectionList } from 'react-native';
+import { Alert, AppState, Button, SectionList, type AppStateStatus } from 'react-native';
 import { ThemeProvider } from '../src/theme/ThemeProvider';
 import { darkColors, lightColors } from '../src/theme/tokens';
 import { TaskForm } from '../src/components/TaskForm';
@@ -16,7 +16,7 @@ const mockSetPage = jest.fn();
 const mockSetPageWithoutAnimation = jest.fn();
 const mockSetScrollEnabled = jest.fn();
 
-jest.mock('expo-router', () => ({ router: { push: jest.fn(), dismissTo: jest.fn() }, usePreventRemove: () => jest.fn() }));
+jest.mock('expo-router', () => ({ router: { push: jest.fn(), dismissTo: jest.fn() }, useIsFocused: () => true, usePreventRemove: () => jest.fn() }));
 jest.mock('../src/features/tasks/repository', () => ({
   taskRepository: { load: jest.fn(), create: jest.fn(), update: jest.fn(), remove: jest.fn(), move: jest.fn(), restore: jest.fn(), removeWithSnapshot: jest.fn(), restoreDeleted: jest.fn() },
 }));
@@ -53,6 +53,84 @@ async function mountBoard() {
 }
 
 describe('Board navigation', () => {
+  it('updates overdue deadlines at midnight and on foreground, but not in Hecho or Compacta', async () => {
+    jest.useFakeTimers();
+    jest.setSystemTime(new Date(2026, 11, 12, 23, 59, 59, 500));
+    const callbacks: ((state: AppStateStatus) => void)[] = [];
+    const listener = jest.spyOn(AppState, 'addEventListener').mockImplementation((event, callback) => {
+      if (event === 'change') callbacks.push(callback);
+      return { remove: jest.fn() };
+    });
+    const deadline = { kind: 'day' as const, date: '2026-12-12' };
+    const task = { id: 'one', title: 'Revisión', description: '', status: 'pending' as const, createdAt: 1, updatedAt: 1, columnEnteredAt: 1, deadline };
+    try {
+      jest.mocked(taskRepository.load).mockResolvedValue([task, { ...task, id: 'two', title: 'Terminada', status: 'done' }]);
+      await mountBoard();
+      expect(callbacks).toHaveLength(1);
+      await act(() => { callbacks[0]('active'); });
+      expect(screen.queryByText(/Vencida/)).toBeNull();
+      await act(() => { jest.advanceTimersByTime(501); });
+      expect(screen.getByRole('button', { name: /Editar: Revisión.*Vencida/ })).toBeTruthy();
+      await act(() => { callbacks.forEach(callback => callback('background')); });
+      jest.setSystemTime(new Date(2026, 11, 12, 10));
+      await act(() => { callbacks.forEach(callback => callback('active')); });
+      expect(screen.queryByText(/Vencida/)).toBeNull();
+      jest.setSystemTime(new Date(2026, 11, 13, 10));
+      await act(() => { callbacks.forEach(callback => callback('active')); });
+      await fireEvent.press(screen.getByRole('tab', { name: 'Hecho, 1 tareas' }));
+      expect(screen.getByRole('button', { name: 'Editar: Terminada. Fecha límite: 2026-12-12' })).toBeTruthy();
+      await fireEvent.press(screen.getByRole('button', { name: 'Cambiar a vista compacta' }));
+      expect(screen.queryByText(/Fecha límite|Vencida/)).toBeNull();
+      expect(taskRepository.update).not.toHaveBeenCalled();
+    } finally {
+      await cleanup();
+      listener.mockRestore();
+      jest.useRealTimers();
+    }
+  });
+
+  it('refreshes just after a timed deadline if the app resumes exactly at that deadline', async () => {
+    jest.useFakeTimers();
+    const instant = Date.parse('2026-12-13T12:00:00Z');
+    jest.setSystemTime(instant - 500);
+    const callbacks: ((state: AppStateStatus) => void)[] = [];
+    const listener = jest.spyOn(AppState, 'addEventListener').mockImplementation((event, callback) => {
+      if (event === 'change') callbacks.push(callback);
+      return { remove: jest.fn() };
+    });
+    try {
+      jest.mocked(taskRepository.load).mockResolvedValue([{ id: 'timed', title: 'Entrega', description: '', status: 'pending',
+        createdAt: 1, updatedAt: 1, columnEnteredAt: 1, deadline: { kind: 'timed', date: '2026-12-13', time: '12:00', zone: 'UTC', instant } }]);
+      await mountBoard();
+      expect(callbacks).toHaveLength(1);
+      jest.setSystemTime(instant);
+      await act(() => { callbacks[0]('active'); });
+      expect(screen.queryByText(/Vencida/)).toBeNull();
+      await act(() => { jest.advanceTimersByTime(1); });
+      expect(screen.getByRole('button', { name: /Editar: Entrega.*Vencida/ })).toBeTruthy();
+    } finally {
+      await cleanup();
+      listener.mockRestore();
+      jest.useRealTimers();
+    }
+  });
+
+  it('keeps the full title in detailed cards and opens the task from its summary', async () => {
+    const title = 'Preparar el material para revisar el estado del proyecto antes de la próxima reunión';
+    const description = 'Preparar material\nRevisar notas\nAnotar dudas\nPreparar ejemplos';
+    jest.mocked(taskRepository.load).mockResolvedValue([
+      { id: 'long', title, description, status: 'pending', createdAt: 1, updatedAt: 1, columnEnteredAt: 1 },
+    ]);
+    await mountBoard();
+    expect(screen.getByText(title).props.numberOfLines).toBeUndefined();
+    expect(screen.getByText(description)).toHaveProp('numberOfLines', 3);
+    await fireEvent.press(screen.getByRole('button', { name: /^Editar: Preparar el material/ }));
+    expect(router.push).toHaveBeenCalledWith({ pathname: '/task', params: { id: 'long' } });
+    await fireEvent.press(screen.getByRole('button', { name: 'Cambiar a vista compacta' }));
+    expect(screen.getByText(title)).toBeTruthy();
+    expect(screen.queryByText(description)).toBeNull();
+  });
+
   it('searches title and description in both views, labels match counts and clears without reloading', async () => {
     const tasks: Task[] = [
       { id: 'one', title: 'Revisión', description: '', status: 'pending', createdAt: 1, updatedAt: 1, columnEnteredAt: 1 },
@@ -84,13 +162,14 @@ describe('Board navigation', () => {
     await fireEvent.changeText(screen.getByLabelText('Buscar tareas'), 'ausente');
     expect(screen.getByText('No hay resultados para esta búsqueda en este estado.')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Cambiar a vista compacta' }));
-    expect(screen.getAllByText('Sin tareas en este estado')).toHaveLength(2);
+    expect(screen.getByText('Sin tareas en progreso')).toBeTruthy();
+    expect(screen.getByText('Sin tareas hechas')).toBeTruthy();
     expect(screen.getByText('No hay resultados para esta búsqueda en este estado.')).toBeTruthy();
     await cleanup();
     jest.mocked(taskRepository.load).mockResolvedValue([]);
     await mountBoard();
     await fireEvent.changeText(screen.getByLabelText('Buscar tareas'), 'ausente');
-    expect(screen.getByText('Tu tablero empieza aquí')).toBeTruthy();
+    expect(screen.getByText('Todo al día por aquí')).toBeTruthy();
     expect(screen.queryByText('No hay resultados para esta búsqueda en este estado.')).toBeNull();
   });
 
@@ -224,7 +303,9 @@ describe('Board navigation', () => {
     expect(screen.getByRole('button', { name: 'Cambiar a vista detallada' })).toHaveAccessibilityValue({ text: 'Vista actual: compacta' });
     const list = screen.getByTestId('compact-board');
     expect(within(list).queryByRole('button', { name: 'Cambiar a vista detallada' })).toBeNull();
-    expect(screen.getAllByText('Sin tareas en este estado')).toHaveLength(3);
+    expect(screen.getByText('Sin tareas pendientes')).toBeTruthy();
+    expect(screen.getByText('Sin tareas en progreso')).toBeTruthy();
+    expect(screen.getByText('Sin tareas hechas')).toBeTruthy();
     expect(screen.queryByTestId('board-pager')).toBeNull();
   });
 
@@ -344,6 +425,8 @@ describe('Board navigation', () => {
     expect(taskRepository.removeWithSnapshot).toHaveBeenCalledWith(original.id);
     expect(screen.queryByRole('button', { name: /^Editar: Comprar pan/ })).toBeNull();
     expect(screen.getByText('Tarea eliminada')).toBeTruthy();
+    expect(screen.getByText(mode === 'detailed' ? 'Todo al día por aquí' : 'Sin tareas pendientes')).toBeTruthy();
+    expect(screen.queryByText('Añade tu primera tarea.')).toBeNull();
     // Changing views keeps the deletion Undo available.
     await fireEvent.press(screen.getByRole('button', { name: /Cambiar a vista/ }));
     await fireEvent.press(screen.getByRole('button', { name: 'Deshacer' }));

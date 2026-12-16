@@ -9,7 +9,7 @@ import type { taskRepository } from '../src/features/tasks/repository';
 jest.mock('../src/features/tasks/repository', () => ({ taskRepository: {} }));
 
 const input: TaskInput = { title: 'Primera', description: '', status: 'pending' };
-const original: Task = { ...input, id: 'one', createdAt: 1, updatedAt: 1, columnEnteredAt: 1 };
+const original: Task = { ...input, deadline: undefined, id: 'one', createdAt: 1, updatedAt: 1, columnEnteredAt: 1 };
 const moved: Task = { ...original, status: 'done', updatedAt: 2, columnEnteredAt: 2 };
 let context: ReturnType<typeof useTasks>;
 let screenReaderChanged: (enabled: boolean) => void;
@@ -24,6 +24,9 @@ function Probe() {
 function makeRepository() {
   return {
     load: jest.fn<typeof taskRepository.load>().mockResolvedValue([original]),
+    loadArchived: jest.fn<typeof taskRepository.loadArchived>().mockResolvedValue([]),
+    archive: jest.fn<typeof taskRepository.archive>(),
+    restoreArchived: jest.fn<typeof taskRepository.restoreArchived>(),
     create: jest.fn<typeof taskRepository.create>().mockResolvedValue({ ...original, id: 'two' }),
     update: jest.fn<typeof taskRepository.update>().mockResolvedValue({ ...moved, title: 'Editada', updatedAt: 3 }),
     remove: jest.fn<typeof taskRepository.remove>().mockResolvedValue(undefined),
@@ -33,6 +36,25 @@ function makeRepository() {
     restore: jest.fn<typeof taskRepository.restore>().mockResolvedValue({ ...original, updatedAt: 3 }),
   };
 }
+
+it('keeps active search and selection and only changes the board after archive commits', async () => {
+  const repository = makeRepository();
+  const archived = { ...moved, status: 'done' as const, archivedAt: 3, updatedAt: 3 };
+  repository.load.mockResolvedValue([moved]);
+  repository.archive.mockRejectedValueOnce(new Error('write failure')).mockResolvedValueOnce(archived);
+  repository.restoreArchived.mockResolvedValue({ ...moved, updatedAt: 4 });
+  await mount(repository);
+  await act(async () => { context.setSearchQuery('Primera'); context.setSelectedColumn(2); });
+  await act(async () => { await expect(context.archive(moved)).rejects.toThrow('write failure'); });
+  expect(context.visibleTasks).toEqual([moved]);
+  await act(async () => { await context.archive(moved); });
+  expect(repository.archive).toHaveBeenCalledWith(moved.id, moved.updatedAt);
+  expect(context.visibleTasks).toEqual([]);
+  await act(async () => { await context.restoreArchived(archived); });
+  expect(context.visibleTasks).toEqual([{ ...moved, updatedAt: 4 }]);
+  expect(context.searchQuery).toBe('Primera');
+  expect(context.selectedColumn).toBe(2);
+});
 
 async function mount(repository: ReturnType<typeof makeRepository>) {
   await render(<TasksProvider repository={repository}><Probe /></TasksProvider>);

@@ -1,9 +1,10 @@
-import { router } from 'expo-router';
+import { router, useIsFocused } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Animated, FlatList, StyleSheet, Text, View } from 'react-native';
 import PagerView from 'react-native-pager-view';
 import { STATUSES, type Task } from '../features/tasks/model';
 import { useTasks } from '../features/tasks/TasksProvider';
+import { useDeadlineClock } from '../features/tasks/useDeadlineClock';
 import { BoardTabs } from './BoardTabs';
 import { EmptyColumn } from './EmptyColumn';
 import { useReducedMotion } from './Motion';
@@ -15,6 +16,8 @@ const AnimatedPager = Animated.createAnimatedComponent(PagerView);
 export function DetailedBoard({ bottomInset = 88 }: { bottomInset?: number }) {
   const { tasks, visibleTasks, searchTerm, busy, move, removeWithUndo, selectedColumn, setSelectedColumn, boardScrollMemory: scrollMemory, creationRevision } = useTasks();
   const { colors } = useTheme();
+  const focused = useIsFocused();
+  const deadlineClock = useDeadlineClock(focused && visibleTasks.some(task => task.status !== 'done' && !!task.deadline));
   const [initialOffsets] = useState(() => STATUSES.map(status => ({ x: 0, y: scrollMemory.get(status) })));
   const pendingList = useRef<FlatList<Task>>(null);
   const lastCreation = useRef(creationRevision);
@@ -79,8 +82,8 @@ export function DetailedBoard({ bottomInset = 88 }: { bottomInset?: number }) {
           keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
           ListEmptyComponent={searchTerm && tasks.some(task => task.status === status)
             ? <Text style={[styles.noResults, { color: colors.muted }]}>No hay resultados para esta búsqueda en este estado.</Text>
-            : <EmptyColumn status={status} firstUse={tasks.length === 0} />}
-          renderItem={({ item }) => <TaskCard task={item} busy={busy}
+            : <EmptyColumn status={status} />}
+           renderItem={({ item }) => <TaskCard task={item} busy={busy} deadlineClock={deadlineClock}
             onDelete={() => removeWithUndo(item.id)} onTouchActivity={onCardTouch}
             onEdit={() => router.push({ pathname: '/task', params: { id: item.id } })}
             onAdvance={() => void advance(item)} />} />
