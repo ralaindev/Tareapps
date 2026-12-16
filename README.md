@@ -33,7 +33,7 @@ Pedir a AIran: **«Lee AGENTS.md y la sección de continuación de TECH_PLAN.md.
 - Una columna visible, con pestañas y contadores; cambio mediante pulsación o swipe horizontal.
 - Cabecera mínima con «Mi tablero» y un único icono que alterna Detallada/Compacta. El icono representa la vista de destino; mantenerlo pulsado muestra su nombre. Detallada conserva columna, descripción y acciones; Compacta agrupa los tres estados con tarjetas de solo título.
 - La vista elegida se guarda entre sesiones. Crear desde Compacta mantiene ese modo y vuelve al inicio de Pendiente.
-- En **Ajustes → Diseño**, elige **Cuaderno**, **Sobre la mesa** (predeterminado) o **Margen**. Se guarda en el dispositivo y se aplica también a la vista compacta, el formulario y Archivo.
+- En **Opciones → Diseño**, elige **Cuaderno**, **Sobre la mesa** (predeterminado) o **Margen**. Se guarda en el dispositivo y se aplica también a la vista compacta, el formulario y Archivo.
 - Botón de luna/sol junto al icono de vista, en la esquina superior derecha, para alternar entre tema claro y oscuro. La elección se guarda y se aplica también al formulario y la barra de estado.
 - Las tarjetas detalladas muestran título, descripción y acción, sin metadatos repetidos; las pestañas presentan nombre y contador en la misma línea. «＋ Nueva tarea» mantiene su botón con texto en el pie.
 - En ambas vistas, arrastrar una tarjeta a la derecha descubre una papelera roja. Soltar pasado un tercio del ancho elimina; regresar antes de soltar cancela. «Deshacer» restaura datos, estado y posición. En Detallada, cambia de sección desde las pestañas o deslizando fuera de las tarjetas.
@@ -48,7 +48,7 @@ Pedir a AIran: **«Lee AGENTS.md y la sección de continuación de TECH_PLAN.md.
 - Persistencia local tras guardar explícitamente o confirmar una acción; escribir no guarda el borrador.
 - Controles de al menos 48 × 48, texto escalable y soporte de VoiceOver y TalkBack, pendiente de validación en dispositivos reales.
 
-Paleta: fondo `#F7F7FC`, superficies `#FFFFFF`, acento `#6D4AFF`, texto `#20212B` y texto secundario `#626575`.
+Sobre la mesa usa papel crema y verde oliva; Cuaderno, papel cálido y terracota; Margen, verde suave y tinta verde oscura. Cada diseño ofrece modo claro y oscuro.
 
 ## Base tecnológica
 

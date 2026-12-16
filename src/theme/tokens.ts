@@ -1,4 +1,7 @@
+import { Platform } from 'react-native';
 import type { AppearanceDesign } from '../features/preferences/design';
+
+export const notebookFont = Platform.select({ ios: 'ui-serif', default: 'serif' });
 
 export interface Palette {
   background: string;

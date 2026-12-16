@@ -11,7 +11,7 @@ import { FadeIn } from '../components/Motion';
 import { TaskSearch } from '../components/TaskSearch';
 import { useBoardPreferences } from '../features/preferences/BoardPreferencesProvider';
 import { useTasks } from '../features/tasks/TasksProvider';
-import { type Palette } from '../theme/tokens';
+import { notebookFont, type Palette } from '../theme/tokens';
 import { useThemedStyles } from '../theme/ThemeProvider';
 
 export default function BoardScreen() {
@@ -65,7 +65,7 @@ export default function BoardScreen() {
       <Pressable accessibilityRole="button" style={styles.footerLink} disabled={busy || initialLoading || !!error}
         onPress={() => router.push('/archive')}><Text style={[styles.undoText, { color: colors.primary }]}>Archivo</Text></Pressable>
       <Pressable accessibilityRole="button" style={styles.footerLink} onPress={() => router.push('/settings')}>
-        <Text style={[styles.undoText, { color: colors.primary }]}>Ajustes</Text>
+        <Text style={[styles.undoText, { color: colors.primary }]}>Opciones</Text>
       </Pressable>
       </View>
       <Button label="＋ Nueva tarea" disabled={initialLoading || !!error || busy} onPress={() => router.push('/task')} />
@@ -79,7 +79,7 @@ function message(cause: unknown) { return cause instanceof Error ? cause.message
 const createStyles = (colors: Palette, design: AppearanceDesign) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   header: { paddingHorizontal: 24, paddingTop: 12, paddingBottom: 16, flexDirection: 'row', alignItems: 'center', gap: 12, zIndex: 10 },
-  heading: { color: colors.text, fontSize: 27, fontWeight: '700', fontFamily: design === 'cuaderno' ? 'serif' : undefined, letterSpacing: -0.6, flex: 1 },
+  heading: { color: colors.text, fontSize: 27, fontWeight: '700', fontFamily: design === 'cuaderno' ? notebookFont : undefined, letterSpacing: -0.6, flex: 1 },
   content: { flex: 1 },
   center: { flex: 1, padding: 24, gap: 20, justifyContent: 'center' },
   error: { color: colors.danger, fontSize: 16, textAlign: 'center' },

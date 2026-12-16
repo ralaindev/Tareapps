@@ -4,7 +4,7 @@
 
 ## 1. Producto y alcance aprobado
 
-**En foco** es una aplicación personal de tareas para **iOS y Android**, local y utilizable sin conexión. Su tablero permite concentrarse en una columna cada vez y organizar tareas en tres estados fijos: **Pendiente**, **En curso** y **Hecho**. La interfaz está en español y ofrece los diseños Cuaderno, Sobre la mesa y Margen en claro y oscuro. Ajustes guarda el diseño localmente, con Sobre la mesa como valor inicial para instalaciones nuevas y existentes sin esta preferencia.
+**En foco** es una aplicación personal de tareas para **iOS y Android**, local y utilizable sin conexión. Su tablero permite concentrarse en una columna cada vez y organizar tareas en tres estados fijos: **Pendiente**, **En curso** y **Hecho**. La interfaz está en español y ofrece los diseños Cuaderno, Sobre la mesa y Margen en claro y oscuro. Opciones guarda el diseño localmente, con Sobre la mesa como valor inicial para instalaciones nuevas y existentes sin esta preferencia.
 
 Esta especificación recoge el comportamiento aprobado de la aplicación implementada. El plan técnico está en [TECH_PLAN.md](TECH_PLAN.md) y las instrucciones y el estado de verificación en [README.md](README.md). La validación en dispositivos sigue pendiente.
 
@@ -186,6 +186,8 @@ Se distingue carga inicial de tablero vacío. Un fallo de apertura o migración 
 
 ## 6. Diseño visual y accesibilidad
 
+La tabla siguiente documenta la paleta inicial, sustituida por los tres diseños de la sección 20.
+
 | Uso | Color |
 | --- | --- |
 | Fondo general | `#F7F7FC` |
@@ -271,7 +273,7 @@ La validación visual y con gestos en dispositivos continúa pendiente. Las prue
 - Pulsarlo alterna entre claro y oscuro sin cambiar el modo de vista, la sección seleccionada, las tareas ni el estado de Deshacer.
 - Claro es el valor inicial. La elección se conserva en el dispositivo entre sesiones, independientemente de Detallada/Compacta.
 - El tema se aplica a fondos, tarjetas, textos, pestañas, estados vacíos, botones, avisos, formularios y barra de estado. Los diálogos nativos y el teclado compatible siguen la apariencia elegida.
-- Paleta oscura: fondo `#14121B`, superficies `#201D2C`, texto `#F6F2FF`, texto secundario `#B8B1C8` y acento violeta `#B9A4FF`. Los botones principales mantienen un fondo violeta más intenso con texto blanco.
+- Cada diseño tiene una paleta oscura propia (ver sección 20); el tema se puede cambiar sin cambiar el diseño.
 - Si falla el guardado, se mantiene el tema anterior y se permite reintentar. El cambio no reinicia el tablero ni sus animaciones de entrada.
 
 | ID | Resultado observable |
@@ -489,3 +491,15 @@ se reduce su área táctil. Compacta conserva su presentación de solo título.
 | ID | Resultado observable |
 | --- | --- |
 | AC55 | En Detallada, un título largo no pierde texto por límite de líneas; la descripción se resume y el formulario permite consultar el original. Compacta no muestra descripción. |
+
+## 20. Diseño elegible en Opciones
+
+Desde el pie del tablero, **Opciones → Diseño** ofrece Cuaderno (serifa y renglones),
+Sobre la mesa (fichas con esquinas desiguales sobre papel y verde oliva) y Margen
+(guía lateral sin fichas). La elección inicial es Sobre la mesa si no existe una
+preferencia válida. No se modifican las tareas ni la navegación de Detallada y Compacta.
+
+| ID | Resultado observable |
+| --- | --- |
+| AC56 | Opciones muestra los tres diseños y señala cuál está seleccionado; al guardar se aplica también en el tablero, formularios y Archivo. |
+| AC57 | El diseño se conserva tras reiniciar y es independiente del tema claro/oscuro y de la vista. Si falla el guardado, se mantiene la elección anterior y se puede reintentar. |

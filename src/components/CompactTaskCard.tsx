@@ -1,7 +1,7 @@
 import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
 import type { AppearanceDesign } from '../features/preferences/design';
 import { STATUS_LABELS, type Task } from '../features/tasks/model';
-import { type Palette } from '../theme/tokens';
+import { notebookFont, type Palette } from '../theme/tokens';
 import { useThemedStyles } from '../theme/ThemeProvider';
 import { usePressFeedback } from './Motion';
 import { SwipeToDelete } from './SwipeToDelete';
@@ -30,5 +30,5 @@ const createStyles = (colors: Palette, design: AppearanceDesign) => StyleSheet.c
     borderWidth: design === 'mesa' ? 1 : 0, borderLeftWidth: design === 'cuaderno' ? 0 : 1,
     borderBottomWidth: design === 'margen' ? 0 : 1, borderColor: colors.border, boxShadow: colors.subtleShadow },
   content: { minHeight: 60, paddingVertical: 16, paddingHorizontal: 18, justifyContent: 'center' },
-  title: { fontSize: 16, lineHeight: 23, fontWeight: '600', color: colors.text, fontFamily: design === 'cuaderno' ? 'serif' : undefined },
+  title: { fontSize: 16, lineHeight: 23, fontWeight: '600', color: colors.text, fontFamily: design === 'cuaderno' ? notebookFont : undefined },
 });

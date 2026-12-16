@@ -59,7 +59,7 @@ async function mountBoard() {
 describe('Board navigation', () => {
   it('opens settings from the board', async () => {
     await mountBoard();
-    await fireEvent.press(screen.getByRole('button', { name: 'Ajustes' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Opciones' }));
     expect(router.push).toHaveBeenCalledWith('/settings');
   });
 

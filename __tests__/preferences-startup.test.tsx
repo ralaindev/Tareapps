@@ -6,7 +6,8 @@ import { AppStartup } from '../src/components/AppStartup';
 import { BoardPreferencesProvider, useBoardPreferences } from '../src/features/preferences/BoardPreferencesProvider';
 import type { preferencesRepository, BoardViewMode } from '../src/features/preferences/repository';
 import { ThemeProvider } from '../src/theme/ThemeProvider';
-import { darkColors } from '../src/theme/tokens';
+import { appearanceColors, darkColors } from '../src/theme/tokens';
+import type { AppearanceDesign } from '../src/features/preferences/design';
 
 jest.mock('../src/features/preferences/repository', () => ({ preferencesRepository: {} }));
 jest.mock('expo-splash-screen', () => ({ hideAsync: jest.fn<() => Promise<void>>().mockResolvedValue(undefined) }));
@@ -34,6 +35,19 @@ function PreferenceProbe() {
 afterEach(async () => { await cleanup(); jest.restoreAllMocks(); jest.clearAllMocks(); });
 
 describe('Preferences and startup', () => {
+  it('waits for the saved design instead of showing the default palette at startup', async () => {
+    const repository = makeRepository();
+    let finishDesign!: (design: AppearanceDesign) => void;
+    repository.loadAppearanceDesign.mockImplementationOnce(() => new Promise(resolve => { finishDesign = resolve; }));
+    await render(<BoardPreferencesProvider repository={repository}><ThemeProvider>
+      <AppStartup><Text>Tablero preparado</Text></AppStartup>
+    </ThemeProvider></BoardPreferencesProvider>);
+    expect(screen.queryByText('Tablero preparado')).toBeNull();
+    await act(() => finishDesign('cuaderno'));
+    expect(screen.getByTestId('app-ready')).toHaveStyle({ backgroundColor: appearanceColors.cuaderno.light.background });
+    expect(repository.saveAppearanceDesign).not.toHaveBeenCalled();
+  });
+
   it('does not display or apply light appearance before the saved dark theme is ready', async () => {
     const repository = makeRepository();
     let finishView!: (mode: BoardViewMode) => void;

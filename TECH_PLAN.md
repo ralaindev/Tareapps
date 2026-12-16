@@ -1,5 +1,15 @@
 # En foco — Plan técnico
 
+## Diseños seleccionables — AC56 y AC57
+
+`feat/appearance-designs` se apoya en la [entrega del MVP](https://github.com/ralaindev/Tareapps/pull/30)
+y mantiene separado el trabajo local posterior de vencimiento y Archivo. La clave
+`appearance_design` se escribe en la tabla de preferencias existente, sin aumentar la
+versión del esquema. El proveedor aplica la selección después de guardar; `ThemeProvider`
+resuelve paleta y geometría sin sustituir el estado de tareas ni la vista. Comprobar valor
+inicial B, alternancia de las tres variantes, reinicio, tema independiente y reintento.
+Evidencia local en `D:\tools\tareapps-mobile\artifacts\appearance-designs\INFORME.html`.
+
 ## Cierre local — 2026-12-07
 
 Consolidado en `feat/local-task-archive`, sobre `444ba3b`, sin commit: búsqueda,
