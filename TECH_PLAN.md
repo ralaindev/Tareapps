@@ -2,6 +2,88 @@
 
 ## Continuación: GitHub y nube
 
+### Integración local de Archivo y fechas límite
+
+Rama local `feat/local-storage-integration`, base `444ba3b`, con las implementaciones
+de [Archivo #13](https://github.com/ralaindev/Tareapps/issues/13) y FE01 de
+[fechas #12](https://github.com/ralaindev/Tareapps/issues/12). La secuencia SQLite
+es v2 → Archivo v3 → fechas v4, todo en una transacción de migración. Al abrir v3 se
+distingue por columnas la variante de Archivo y la variante aislada de FE01 para
+añadir solo lo que falta. No se publica ninguna v3 provisional. La v4 no se puede
+abrir con binarios anteriores; el arranque existente rechaza versiones más nuevas.
+
+Lint, tipos y 106 tests correctos. SQLite real en Node verificó ambos v3, v2 y
+reversión ante fallo; Android ejecutó la actualización de la base ficticia FE01 v3,
+archivó y restauró la tarea conservando su fecha. Informe local
+`D:\tools\tareapps-mobile\artifacts\local-storage-integration\INFORME.html`.
+No se fusionaron las ramas originales ni se publicó código. Checklist queda separado
+y usará la siguiente versión disponible cuando se implemente su persistencia. No
+se añaden recurrencia, avisos, cuentas ni servicios externos.
+
+### Siguiente iteración del MVP local — [archivo de tareas completadas](https://github.com/ralaindev/Tareapps/issues/13)
+
+**Propuesta de especificación.** El archivo quita tareas de Hecho sin borrarlas.
+No es un cuarto estado ni sustituye a Eliminar. Solo se archiva manualmente una tarea
+en Hecho, desde su formulario, con confirmación que explica cómo recuperarla. Una
+acción «Archivo» en el tablero abre una lista aparte, con lectura y «Restaurar a
+Hecho» explícito. El archivo no ofrece edición, borrado definitivo ni acciones por lote
+en esta entrega. Restaurar no requiere confirmación porque no elimina información.
+
+```text
+Tablero → Archivo → [título · fecha de archivo] → Restaurar a Hecho
+Hecho → Editar tarea → Archivar → confirmación → Tablero
+```
+
+- **ARC01 — Separación.** Archivar conserva ID, título, descripción y fechas de
+  creación y entrada a la columna; la tarea sale del tablero y de sus contadores y
+  búsquedas en ambas vistas. Una tarea pendiente o en progreso no puede archivarse.
+- **ARC02 — Consulta.** La lista de archivo se ordena por fecha de archivo descendente
+  con desempate por ID ascendente. Usa búsqueda independiente de título o descripción
+  con las reglas de AC49. Distingue archivo vacío, sin coincidencias y fallo de carga.
+- **ARC03 — Recuperación.** Restaurar conserva el contenido y la entrada original a
+  Hecho: reaparece en el orden canónico, sin navegar ni modificar la búsqueda del
+  tablero. Se confirma el éxito solo después de persistir; un fallo mantiene la tarea
+  recuperable y permite reintentar. El Deshacer habitual sigue limitado a movimiento y
+  borrado; archivar se revierte desde el archivo incluso después de reiniciar.
+- **ARC04 — Compatibilidad.** Todo funciona sin red; instalar la actualización no
+  archiva tareas existentes. Si el esquema no se puede abrir o migrar, mostrar error
+  recuperable, nunca borrar ni recrear la base. No se soporta volver a un binario
+  que no entienda la nueva versión del esquema.
+
+**Plan técnico previo a implementación.** Propuesta de esquema v3: `archivedAt`
+nullable en `tasks`, independiente de `status`, y un índice para recorrer el archivo.
+La migración v2→v3 es aditiva y transaccional; las filas existentes quedan activas.
+Separar consultas activas y archivadas desde el repositorio y blindar las mutaciones
+activas contra IDs archivados, incluso en formularios obsoletos y reversión de
+movimientos. Archivar/restaurar usan la cola existente, actualizan `updatedAt` y
+solo publican el cambio en memoria tras el commit. No cambiar preferencias ni sumar
+dependencias, cuentas o servicios.
+
+1. Probar con SQLite real v2→v3, reinicio, fallo forzado y rollback sin pérdida;
+   comprobar que los comandos activos no afectan al archivo ni admiten transiciones
+   duplicadas. Cubrir el Deshacer previo al archivo y el orden al restaurar.
+2. Integrar estado, búsqueda independiente y ruta Archivo, con carga, error y retorno
+   sin perder la vista, selección ni consulta del tablero.
+3. Probar en app real: archivar desde Hecho, contadores, búsqueda de archivo, reinicio
+   y restauración; comprobar foco, texto ampliado, temas y fallo recuperable. Guardar
+   evidencia local.
+
+**Estado de la primera fase:** repositorio y migración v3 implementados en la rama
+local `feat/local-task-archive`. Lint, tipos y 93 tests correctos. SQLite real bajo
+Node valida v2→v3, rollback, escrituras fallidas, operaciones obsoletas y reapertura
+de archivo en disco. En Android una ruta de diagnóstico externa a la rama comprobó
+arranque en v3, archivar/restaurar y persistencia tras reiniciar Expo Go, con datos
+ficticios y una base aislada. Todavía no existe el flujo de usuario ni se probó una
+migración desde una base v2 en Android. Informe local:
+`D:\tools\tareapps-mobile\artifacts\13-archive-storage\INFORME.html`.
+
+**Segunda fase:** formulario, entrada al archivo, búsqueda independiente y restauración
+integrados. Solo se archiva el estado Hecho guardado; con cambios sin guardar la acción
+queda deshabilitada. Se comprobó en Android con SQLite aislada el flujo de confirmación,
+salida del tablero, consulta, búsqueda sin coincidencias, reinicio y vuelta a Hecho.
+Lint, tipos y 94 tests correctos. Quedan pendientes iOS, lector y fallo de carga en la
+pantalla nativa. Informe: `D:\tools\tareapps-mobile\artifacts\13-archive-ui\INFORME.html`.
+
 ### Prioridad vigente — MVP local, 2026-11-07
 
 El usuario prioriza el MVP con la base SQLite de la app. Se retoma #15 sin nube ni

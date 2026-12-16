@@ -83,7 +83,9 @@ src/theme/                        # Paletas y ThemeProvider
 __tests__/                        # 7 suites de dominio, SQL, proveedores, UI, gestos y arranque
 ```
 
-- SQLite: `tareas.db`, esquema **v2**, tablas `tasks` y `preferences`. Versionar siguientes cambios; nunca borrar datos para resolver una migración.
+- SQLite: `tareas.db`, esquema **v2** en `develop`. Esta rama de integración local
+  añade Archivo (v3) y fechas límite (v4); ver estado y pruebas en `TECH_PLAN.md`. Nunca borrar
+  datos para resolver una migración.
 - Tarea: `id`, `title`, `description`, `status`, `createdAt`, `updatedAt`, `columnEnteredAt`. Título recortado 1–120; descripción opcional hasta 2000. Orden por entrada en columna descendente, desempate por ID. Editar texto no reordena.
 - Repositorios de tareas y preferencias comparten una cola. SQL parametrizado y estado en memoria solo después del commit. Conservar estas garantías al añadir sincronización.
 

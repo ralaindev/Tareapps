@@ -1,5 +1,5 @@
 import { router, usePreventRemove } from 'expo-router';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { STATUSES, STATUS_LABELS, validateTaskInput, type Task, type TaskStatus } from '../features/tasks/model';
@@ -7,6 +7,7 @@ import { useTasks } from '../features/tasks/TasksProvider';
 import { type Palette } from '../theme/tokens';
 import { useThemedStyles } from '../theme/ThemeProvider';
 import { Button } from './Button';
+import { DeadlineEditor, makeDeadlineDraft, readDeadlineDraft } from './DeadlineEditor';
 
 const TITLE_HELP = 'Obligatorio: entre 1 y 120 caracteres, sin contar los espacios al principio y al final.';
 
@@ -21,7 +22,7 @@ function getTitleError(title: string): string | null {
 
 export function TaskForm({ task }: { task?: Task }) {
   const { colors, styles, isDark } = useThemedStyles(createStyles);
-  const { create, update, remove, busy } = useTasks();
+  const { create, update, remove, archive, busy } = useTasks();
   const [initial] = useState(() => ({ title: task?.title ?? '', description: task?.description ?? '', status: task?.status ?? 'pending' }));
   const [title, setTitle] = useState(initial.title);
   const [description, setDescription] = useState(initial.description);
@@ -29,12 +30,22 @@ export function TaskForm({ task }: { task?: Task }) {
   const [titleError, setTitleError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [finished, setFinished] = useState(false);
+  const [initialDeadline] = useState(() => makeDeadlineDraft(task?.deadline ?? null));
+  const [deadlineDraft, setDeadlineDraft] = useState(initialDeadline);
+  const deadlineChanged = initialDeadline.kind !== deadlineDraft.kind || (deadlineDraft.kind !== 'none' && (
+    initialDeadline.date !== deadlineDraft.date || (deadlineDraft.kind === 'timed' && (
+      initialDeadline.time !== deadlineDraft.time || initialDeadline.zone !== deadlineDraft.zone))));
+  const deadlineResult = useMemo(() => {
+    if (!deadlineChanged) return { valid: true } as const;
+    try { return { valid: true, deadline: readDeadlineDraft(deadlineDraft).deadline } as const; }
+    catch { return { valid: false } as const; }
+  }, [deadlineChanged, deadlineDraft]);
   const titleValidationError = getTitleError(title);
   const changeTitle = (value: string) => {
     setTitle(value);
     if (titleError) setTitleError(getTitleError(value));
   };
-  const dirty = title !== initial.title || description !== initial.description || status !== initial.status;
+  const dirty = title !== initial.title || description !== initial.description || status !== initial.status || deadlineChanged;
   const disablePrevention = usePreventRemove(!finished && (dirty || busy), ({ repeat }) => {
     if (busy) return;
     Alert.alert('¿Descartar los cambios?', 'Los cambios sin guardar se perderán.', [
@@ -48,9 +59,11 @@ export function TaskForm({ task }: { task?: Task }) {
     router.dismissTo('/');
   };
   const save = async () => {
+    if (!deadlineResult.valid) return;
     setError(null);
     try {
-      const input = { title, description, status: task ? status : 'pending' as const };
+      const input = { title, description, status: task ? status : 'pending' as const,
+        ...('deadline' in deadlineResult ? { deadline: deadlineResult.deadline } : {}) };
       if (task) await update(task.id, input);
       else await create(input);
       leave();
@@ -62,6 +75,16 @@ export function TaskForm({ task }: { task?: Task }) {
       void remove(task.id).then(leave).catch(cause => setError(cause instanceof Error ? cause.message : 'No se pudo eliminar.'));
     } },
   ]);
+  const confirmArchive = () => {
+    if (!task || dirty || busy) return;
+    Alert.alert('¿Archivar tarea?', 'Saldrá del tablero sin borrarse. Puedes restaurarla desde Archivo.', [
+      { text: 'Cancelar', style: 'cancel' },
+      { text: 'Archivar', onPress: () => {
+        setError(null);
+        void archive(task).then(leave).catch(cause => setError(cause instanceof Error ? cause.message : 'No se pudo archivar.'));
+      } },
+    ]);
+  };
 
   return <SafeAreaView style={styles.screen}>
     <View style={styles.header}>
@@ -85,6 +108,8 @@ export function TaskForm({ task }: { task?: Task }) {
           editable={!busy} keyboardAppearance={isDark ? 'dark' : 'light'} maxLength={2000} placeholder="Añade algún detalle…" placeholderTextColor={colors.muted}
           multiline style={[styles.input, styles.description]} selectionColor={colors.primary} textAlignVertical="top" />
         <Text accessibilityLiveRegion="none" style={styles.hint}>{description.length}/2000</Text>
+        <DeadlineEditor draft={deadlineDraft} onChange={setDeadlineDraft} disabled={busy}
+          savedDeadline={!deadlineChanged ? task?.deadline : undefined} />
         {task ? <View style={styles.statusSection}>
           <Text style={styles.label}>Estado</Text>
           {STATUSES.map(value => <Pressable key={value} accessibilityRole="radio"
@@ -94,6 +119,10 @@ export function TaskForm({ task }: { task?: Task }) {
             <Text style={[styles.statusText, status === value && styles.activeText]}>{STATUS_LABELS[value]}</Text>
           </Pressable>)}
         </View> : <Text style={styles.pendingNote}>○  Se añadirá a Pendiente</Text>}
+        {task?.status === 'done' && <>
+          <Button label="Archivar tarea" secondary disabled={busy || dirty} onPress={confirmArchive} />
+          {dirty && <Text style={styles.help}>Guarda los cambios antes de archivar.</Text>}
+        </>}
         {task && <Pressable accessibilityRole="button" disabled={busy} onPress={confirmDelete} style={styles.delete}>
           <Text style={styles.deleteText}>Eliminar tarea</Text>
         </Pressable>}
@@ -101,7 +130,7 @@ export function TaskForm({ task }: { task?: Task }) {
       <View style={styles.saveBar} testID="task-form-save-bar">
         {error && <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={styles.error}>{error}</Text>}
         <Button label={busy ? 'Guardando…' : task ? 'Guardar cambios' : 'Crear tarea'}
-          disabled={busy || !!titleValidationError || description.length > 2000}
+          disabled={busy || !!titleValidationError || description.length > 2000 || !deadlineResult.valid}
           onPress={() => void save()} />
       </View>
     </KeyboardAvoidingView>

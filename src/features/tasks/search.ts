@@ -5,7 +5,7 @@ export function normalizeSearch(value: string): string {
   return value.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();
 }
 
-export function filterTasks(tasks: readonly Task[], query: string): Task[] {
+export function filterTasks<T extends Task>(tasks: readonly T[], query: string): T[] {
   const term = normalizeSearch(query);
   return tasks.filter(task => !term || normalizeSearch(task.title).includes(term)
     || normalizeSearch(task.description).includes(term));

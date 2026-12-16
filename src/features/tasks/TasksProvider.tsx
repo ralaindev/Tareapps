@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from 'react';
 import { AccessibilityInfo } from 'react-native';
-import { STATUS_LABELS, type Task, type TaskInput, type TaskStatus } from './model';
+import { STATUS_LABELS, type ArchivedTask, type Task, type TaskInput, type TaskStatus } from './model';
 import { tasksReducer } from './reducer';
 import { taskRepository } from './repository';
 import { BoardScrollMemory } from './scrollMemory';
@@ -26,6 +26,9 @@ interface TasksContextValue {
   create: (input: TaskInput) => Promise<Task>;
   update: (id: string, input: TaskInput) => Promise<Task>;
   remove: (id: string) => Promise<void>;
+  loadArchived: () => Promise<ArchivedTask[]>;
+  archive: (task: Task) => Promise<void>;
+  restoreArchived: (task: ArchivedTask) => Promise<void>;
   removeWithUndo: (id: string) => Promise<void>;
   move: (id: string, status: TaskStatus) => Promise<void>;
   undo: () => Promise<void>;
@@ -179,6 +182,20 @@ export function TasksProvider({ children, repository = taskRepository }: {
     AccessibilityInfo.announceForAccessibility(`Tarea eliminada: ${previous.title}. Puedes deshacer el borrado.`);
   }), [repository, run]);
 
+  const loadArchived = useCallback(() => repository.loadArchived(), [repository]);
+
+  const archive = useCallback((task: Task) => run(async () => {
+    await repository.archive(task.id, task.updatedAt);
+    dispatch({ type: 'remove', id: task.id });
+    invalidateUndo(task.id);
+    AccessibilityInfo.announceForAccessibility('Tarea archivada. Puedes restaurarla desde Archivo.');
+  }), [repository, run, invalidateUndo]);
+
+  const restoreArchived = useCallback((archived: ArchivedTask) => run(async () => {
+    const task = await repository.restoreArchived(archived.id, archived.updatedAt);
+    dispatch({ type: 'upsert', task });
+  }), [repository, run]);
+
   const move = useCallback((id: string, status: TaskStatus) => run(async () => {
     const { task, previous } = await repository.move(id, status);
     dispatch({ type: 'upsert', task });
@@ -207,13 +224,13 @@ export function TasksProvider({ children, repository = taskRepository }: {
 
   const value = useMemo<TasksContextValue>(() => ({
     tasks, visibleTasks, searchQuery, searchTerm, setSearchQuery, boardScrollMemory,
-    loading, error, busy, reload, create, update, remove, removeWithUndo, move, undo,
+    loading, error, busy, reload, create, update, remove, loadArchived, archive, restoreArchived, removeWithUndo, move, undo,
     undoNotice: snapshot ? {
       taskId: snapshot.previous.id,
       message: snapshot.kind === 'delete' ? 'Tarea eliminada' : 'Tarea movida',
     } : null,
     dismissUndo, selectedColumn, setSelectedColumn, creationRevision, scrollMemory,
-  }), [tasks, visibleTasks, searchQuery, searchTerm, boardScrollMemory, loading, error, busy, reload, create, update, remove, removeWithUndo, move, undo, snapshot, dismissUndo, selectedColumn, creationRevision, scrollMemory]);
+  }), [tasks, visibleTasks, searchQuery, searchTerm, boardScrollMemory, loading, error, busy, reload, create, update, remove, loadArchived, archive, restoreArchived, removeWithUndo, move, undo, snapshot, dismissUndo, selectedColumn, creationRevision, scrollMemory]);
 
   return <TasksContext.Provider value={value}>{children}</TasksContext.Provider>;
 }
