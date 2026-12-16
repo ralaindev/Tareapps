@@ -7,7 +7,7 @@ import { STATUS_LABELS, type Task } from '../src/features/tasks/model';
 import { BoardPreferencesProvider } from '../src/features/preferences/BoardPreferencesProvider';
 import { preferencesRepository } from '../src/features/preferences/repository';
 import { router } from 'expo-router';
-import { Alert, Button, SectionList } from 'react-native';
+import { Alert, AppState, Button, SectionList, type AppStateStatus } from 'react-native';
 import { ThemeProvider } from '../src/theme/ThemeProvider';
 import { darkColors, lightColors } from '../src/theme/tokens';
 import { TaskForm } from '../src/components/TaskForm';
@@ -16,7 +16,7 @@ const mockSetPage = jest.fn();
 const mockSetPageWithoutAnimation = jest.fn();
 const mockSetScrollEnabled = jest.fn();
 
-jest.mock('expo-router', () => ({ router: { push: jest.fn(), dismissTo: jest.fn() }, usePreventRemove: () => jest.fn() }));
+jest.mock('expo-router', () => ({ router: { push: jest.fn(), dismissTo: jest.fn() }, useIsFocused: () => true, usePreventRemove: () => jest.fn() }));
 jest.mock('../src/features/tasks/repository', () => ({
   taskRepository: { load: jest.fn(), create: jest.fn(), update: jest.fn(), remove: jest.fn(), move: jest.fn(), restore: jest.fn(), removeWithSnapshot: jest.fn(), restoreDeleted: jest.fn() },
 }));
@@ -53,6 +53,68 @@ async function mountBoard() {
 }
 
 describe('Board navigation', () => {
+  it('updates overdue deadlines at midnight and on foreground, but not in Hecho or Compacta', async () => {
+    jest.useFakeTimers();
+    jest.setSystemTime(new Date(2026, 11, 12, 23, 59, 59, 500));
+    const callbacks: ((state: AppStateStatus) => void)[] = [];
+    const listener = jest.spyOn(AppState, 'addEventListener').mockImplementation((event, callback) => {
+      if (event === 'change') callbacks.push(callback);
+      return { remove: jest.fn() };
+    });
+    const deadline = { kind: 'day' as const, date: '2026-12-12' };
+    const task = { id: 'one', title: 'Revisión', description: '', status: 'pending' as const, createdAt: 1, updatedAt: 1, columnEnteredAt: 1, deadline };
+    try {
+      jest.mocked(taskRepository.load).mockResolvedValue([task, { ...task, id: 'two', title: 'Terminada', status: 'done' }]);
+      await mountBoard();
+      expect(callbacks).toHaveLength(1);
+      await act(() => { callbacks[0]('active'); });
+      expect(screen.queryByText(/Vencida/)).toBeNull();
+      await act(() => { jest.advanceTimersByTime(501); });
+      expect(screen.getByRole('button', { name: /Editar: Revisión.*Vencida/ })).toBeTruthy();
+      await act(() => { callbacks.forEach(callback => callback('background')); });
+      jest.setSystemTime(new Date(2026, 11, 12, 10));
+      await act(() => { callbacks.forEach(callback => callback('active')); });
+      expect(screen.queryByText(/Vencida/)).toBeNull();
+      jest.setSystemTime(new Date(2026, 11, 13, 10));
+      await act(() => { callbacks.forEach(callback => callback('active')); });
+      await fireEvent.press(screen.getByRole('tab', { name: 'Hecho, 1 tareas' }));
+      expect(screen.getByRole('button', { name: 'Editar: Terminada. Fecha límite: 2026-12-12' })).toBeTruthy();
+      await fireEvent.press(screen.getByRole('button', { name: 'Cambiar a vista compacta' }));
+      expect(screen.queryByText(/Fecha límite|Vencida/)).toBeNull();
+      expect(taskRepository.update).not.toHaveBeenCalled();
+    } finally {
+      await cleanup();
+      listener.mockRestore();
+      jest.useRealTimers();
+    }
+  });
+
+  it('refreshes just after a timed deadline if the app resumes exactly at that deadline', async () => {
+    jest.useFakeTimers();
+    const instant = Date.parse('2026-12-13T12:00:00Z');
+    jest.setSystemTime(instant - 500);
+    const callbacks: ((state: AppStateStatus) => void)[] = [];
+    const listener = jest.spyOn(AppState, 'addEventListener').mockImplementation((event, callback) => {
+      if (event === 'change') callbacks.push(callback);
+      return { remove: jest.fn() };
+    });
+    try {
+      jest.mocked(taskRepository.load).mockResolvedValue([{ id: 'timed', title: 'Entrega', description: '', status: 'pending',
+        createdAt: 1, updatedAt: 1, columnEnteredAt: 1, deadline: { kind: 'timed', date: '2026-12-13', time: '12:00', zone: 'UTC', instant } }]);
+      await mountBoard();
+      expect(callbacks).toHaveLength(1);
+      jest.setSystemTime(instant);
+      await act(() => { callbacks[0]('active'); });
+      expect(screen.queryByText(/Vencida/)).toBeNull();
+      await act(() => { jest.advanceTimersByTime(1); });
+      expect(screen.getByRole('button', { name: /Editar: Entrega.*Vencida/ })).toBeTruthy();
+    } finally {
+      await cleanup();
+      listener.mockRestore();
+      jest.useRealTimers();
+    }
+  });
+
   it('keeps the full title in detailed cards and opens the task from its summary', async () => {
     const title = 'Preparar el material para revisar el estado del proyecto antes de la próxima reunión';
     const description = 'Preparar material\nRevisar notas\nAnotar dudas\nPreparar ejemplos';

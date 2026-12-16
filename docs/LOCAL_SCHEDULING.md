@@ -20,9 +20,11 @@ introducida a mano. En las recurrencias, resolver cada fecha candidata con las r
 su zona, sin desplazar las fechas posteriores por un ajuste puntual. Mantener el instante
 resuelto de las ocurrencias ya creadas aunque se actualicen las reglas del sistema.
 
-El vencimiento no mueve tareas, no altera el orden canónico ni cambia la búsqueda. Hecho
-no muestra aviso de vencimiento. En Detallada se puede mostrar la fecha; Compacta conserva
-solo el título. No se altera el comportamiento de tareas existentes sin fecha.
+El vencimiento no mueve tareas, no altera el orden canónico ni cambia la búsqueda. En
+Detallada, una fecha pasada se marca «Vencida» en Pendiente o En progreso; Hecho conserva
+la fecha sin marcarla. El indicador se recalcula al volver a primer plano y al entrar en
+el siguiente minuto mientras el tablero esté abierto, sin enviar notificaciones. Compacta
+conserva solo el título. No se altera el comportamiento de tareas existentes sin fecha.
 
 ## FE02 — Recurrencia por completado
 

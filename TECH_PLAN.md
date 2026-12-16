@@ -1,5 +1,18 @@
 # En foco — Plan técnico
 
+## Seguimiento de vencimiento y Archivo — 2026-12-12
+
+Sobre el MVP de la [PR #30](https://github.com/ralaindev/Tareapps/pull/30), las tarjetas
+activas de Detallada muestran «Vencida» cuando pasa la fecha límite. Hecho conserva
+la fecha sin aviso y Compacta sigue mostrando solo el título. El reloj se detiene
+fuera del tablero o en segundo plano. No cambia SQLite ni se envían notificaciones.
+Lint, tipos y 112 pruebas correctas (11 suites), incluidas confirmación y reintentos
+ante fallos simulados de Archivo. En Android se comprobó el indicador y el flujo
+normal con tareas ficticias. APK local de prueba (firma de depuración, ARM64/x86_64),
+compilado sin EAS e instalado en el emulador: alta, vencimiento, archivo, restauración
+y persistencia tras reiniciar. Sin publicación. Informe, capturas y APK:
+`D:\tools\tareapps-mobile\artifacts\beta-local-dec12\INFORME.html`.
+
 ## Cierre local — 2026-12-07
 
 Consolidado en `feat/local-task-archive`, sobre `444ba3b`, sin commit: búsqueda,
