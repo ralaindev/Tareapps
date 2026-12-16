@@ -1,6 +1,7 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 
-export const DATABASE_VERSION = 2;
+// Provisional on this branch; sequence after Archive before integration.
+export const DATABASE_VERSION = 3;
 
 export async function migrateDatabase(database: SQLiteDatabase): Promise<void> {
   // Schema changes and their version are committed (or rolled back) together.
@@ -33,6 +34,9 @@ export async function migrateDatabase(database: SQLiteDatabase): Promise<void> {
         );
         PRAGMA user_version = 2;
       `);
+    }
+    if (version < 3) {
+      await database.execAsync('ALTER TABLE tasks ADD COLUMN deadline TEXT; PRAGMA user_version = 3;');
     }
   });
 }

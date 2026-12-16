@@ -59,7 +59,7 @@ afterEach(async () => {
 describe('SQLite task repository', () => {
   it('migrates once, persists bound input literally, and loads deterministic column order', async () => {
     const { migrateDatabase } = require('../src/storage/migrations') as typeof import('../src/storage/migrations');
-    expect(await database.getFirstAsync('PRAGMA user_version')).toEqual({ user_version: 2 });
+    expect(await database.getFirstAsync('PRAGMA user_version')).toEqual({ user_version: 3 });
     const first = await repository.create({ ...input, title: "  O'Brien ?; DROP TABLE tasks; --  " });
     await migrateDatabase(database);
     const second = await repository.create(input);
@@ -183,10 +183,10 @@ describe('SQLite task repository', () => {
 
   it('upgrades version one without changing tasks and persists the view preference independently', async () => {
     const original = await repository.create(input);
-    await database.execAsync('DROP TABLE preferences; PRAGMA user_version = 1;');
+    await database.execAsync('ALTER TABLE tasks DROP COLUMN deadline; DROP TABLE preferences; PRAGMA user_version = 1;');
     const { migrateDatabase } = require('../src/storage/migrations') as typeof import('../src/storage/migrations');
     await migrateDatabase(database);
-    expect(await database.getFirstAsync('PRAGMA user_version')).toEqual({ user_version: 2 });
+    expect(await database.getFirstAsync('PRAGMA user_version')).toEqual({ user_version: 3 });
     expect(await repository.load()).toEqual([original]);
     const { preferencesRepository } = require('../src/features/preferences/repository') as typeof import('../src/features/preferences/repository');
     expect(await preferencesRepository.loadViewMode()).toBe('detailed');
@@ -196,6 +196,32 @@ describe('SQLite task repository', () => {
     await preferencesRepository.saveViewMode('detailed');
     expect(await preferencesRepository.loadViewMode()).toBe('detailed');
     expect(await repository.load()).toEqual([original]);
+  });
+
+  it('migrates v2 without changing existing rows and rolls back an interrupted upgrade', async () => {
+    const { migrateDatabase } = require('../src/storage/migrations') as typeof import('../src/storage/migrations');
+    const original = await repository.create(input);
+    await database.execAsync('ALTER TABLE tasks DROP COLUMN deadline; PRAGMA user_version = 2;');
+    const execute = database.execAsync.bind(database);
+    jest.spyOn(database, 'execAsync').mockImplementationOnce(async sql => { await execute(sql); throw Error('interrupted'); });
+    await expect(migrateDatabase(database)).rejects.toThrow('interrupted');
+    expect(await database.getFirstAsync('PRAGMA user_version')).toEqual({ user_version: 2 });
+    expect(await database.getAllAsync('SELECT * FROM tasks')).toEqual([original]);
+    await migrateDatabase(database);
+    expect(await repository.load()).toEqual([original]);
+  });
+
+  it('preserves a stored instant during edits, moving and deletion undo, and permits explicit removal', async () => {
+    const deadline = { kind: 'timed' as const, date: '2026-03-29', time: '02:30', zone: 'Europe/Madrid', instant: 1774747800000 };
+    const original = await repository.create({ ...input, deadline });
+    expect((await repository.load())[0].deadline).toEqual(deadline);
+    expect((await repository.update(original.id, { ...input, title: 'Otra' })).deadline).toEqual(deadline);
+    expect((await repository.move(original.id, 'done')).task.deadline).toEqual(deadline);
+    const restored = await repository.restoreDeleted(await repository.removeWithSnapshot(original.id));
+    expect(restored.deadline).toEqual(deadline);
+    const cleared = await repository.update(original.id, { ...input, deadline: null });
+    expect(cleared.deadline).toBeUndefined();
+    expect(await repository.load()).toEqual([cleared]);
   });
 
   it('serializes preference writes with task transactions and recovers after preference failure', async () => {

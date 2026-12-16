@@ -2,6 +2,30 @@
 
 ## Continuación: GitHub y nube
 
+### Fechas y recurrencia local — [issue #12](https://github.com/ralaindev/Tareapps/issues/12)
+
+[Especificación propuesta](docs/LOCAL_SCHEDULING.md), criterios FE01–FE03. Revisar
+primero el comportamiento; implementar en tres entregas: fechas, recurrencia y avisos
+locales. FE01 ya tiene lógica de dominio: validación de fecha civil, resolución de
+hora en zona IANA y comprobación de vencimiento. Lint, tipos y 95 tests correctos;
+sonda aislada en Android confirmó salto y solapamiento en Madrid, salto de media
+hora en Lord Howe y comparación del día civil en dos zonas. Informe local:
+`D:\tools\tareapps-mobile\artifacts\12-local-scheduling\FE01-DOMINIO.html`.
+Editor de borrador verificado el 2026-11-23 en Android: selector de modalidad,
+vista previa del ajuste horario y rechazo de hora inválida. Lint, tipos y 97 tests
+correctos. Informe local `D:\tools\tareapps-mobile\artifacts\12-local-scheduling\FE01-EDITOR.html`.
+Integración local: el formulario guarda y quita fechas; Detallada las muestra y
+Compacta conserva solo el título. Las ediciones ajenas a la fecha no recalculan el
+instante persistido. Esquema v3 **provisional, no integrar ni publicar sin ordenar
+con Archivo y Checklist**. Migración y rollback v2 comprobados con SQLite en Node;
+Android confirmó alta de día, reinicio, vistas y retirada de fecha en base aislada.
+Lint, tipos y 99 tests correctos. Informe local `D:\tools\tareapps-mobile\artifacts\12-local-scheduling\FE01-INTEGRACION.html`.
+Reejecución 2026-11-26: Android confirmó guardado de hora ajustada por cambio horario,
+reapertura tras detener Expo Go y conservación de la fecha tras renombrar la tarea.
+Lint, tipos y 101 tests correctos. Pendientes: integración de esquemas, iOS, lector
+y texto ampliado. El cálculo de vencimiento no se muestra aún en la
+tarjeta; no se implementan recurrencia ni avisos ni se añaden permisos.
+
 ### Prioridad vigente — MVP local, 2026-11-07
 
 El usuario prioriza el MVP con la base SQLite de la app. Se retoma #15 sin nube ni

@@ -9,7 +9,7 @@ import type { taskRepository } from '../src/features/tasks/repository';
 jest.mock('../src/features/tasks/repository', () => ({ taskRepository: {} }));
 
 const input: TaskInput = { title: 'Primera', description: '', status: 'pending' };
-const original: Task = { ...input, id: 'one', createdAt: 1, updatedAt: 1, columnEnteredAt: 1 };
+const original: Task = { ...input, deadline: undefined, id: 'one', createdAt: 1, updatedAt: 1, columnEnteredAt: 1 };
 const moved: Task = { ...original, status: 'done', updatedAt: 2, columnEnteredAt: 2 };
 let context: ReturnType<typeof useTasks>;
 let screenReaderChanged: (enabled: boolean) => void;
